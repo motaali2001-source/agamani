@@ -3,6 +3,8 @@ import { km } from "../../../lib/core/util.js";
 import { api, demoHelper, isDemo } from "../shared/api.js";
 import { usePoll } from "../shared/hooks.js";
 import { hush, ring, stayAwake } from "../shared/device.js";
+import { roadBetween } from "../shared/map.jsx";
+import { awayFrom, legOf, replay } from "./away.js";
 // The rider app's shared state: who is riding, where they are, and what they are carrying.
 
 const Ctx = createContext(null);
@@ -24,8 +26,14 @@ export function RideStore({ children }) {
     [live, setLive] = useState(null),
     [spot, setSpot] = useState(null),
     [gps, setGps] = useState(""),
+    [away, setAway] = useState(0),
     sent = useRef({ at: 0, spot: null }),
-    goal = useRef(null);
+    goal = useRef(null),
+    bootNow = useRef(null),
+    tripNow = useRef(null),
+    lastFix = useRef(null),
+    replayed = useRef(null);
+  bootNow.current = boot;
   const refresh = useCallback(async () => {
     try {
       const b = await api.get("/ride/boot");
@@ -58,7 +66,27 @@ export function RideStore({ children }) {
   }, [asked]);
   useEffect(() => (online ? stayAwake() : undefined), [online]);
 
-  const moved = useCallback(async (p, now = false) => {
+  /** A real fix as the map and the server should see it: replayed in town while testing from far away. */
+  const inTown = useCallback(raw => {
+    const b = bootNow.current,
+      far = awayFrom(b, raw);
+    setAway(far);
+    if (!far) {
+      replayed.current = null;
+      return raw;
+    }
+    const r = (replayed.current ||= { at: { lat: b.city.lat, lng: b.city.lng } }),
+      leg = legOf(tripNow.current, r.at),
+      spot = replay(r, raw, leg);
+    if (leg.to && r.asked !== leg.key) {
+      r.asked = leg.key; // the road for this leg, asked once; a straight line until it comes
+      roadBetween(r.from, leg.to).then(road => road && r.key === leg.key && (r.road = road));
+    }
+    return { ...spot, acc: 10 };
+  }, []);
+  const moved = useCallback(async (raw, now = false) => {
+    lastFix.current = raw;
+    const p = inTown(raw);
     setSpot(p);
     setGps("");
     const last = sent.current;
@@ -68,6 +96,12 @@ export function RideStore({ children }) {
   }, []);
   const target = targetOf(live?.trips[0]);
   goal.current = target;
+  tripNow.current = live?.trips[0] || null;
+  // While replaying a far-away test ride, a new step (at the kitchen, picked up, at the door) moves the rider at once.
+  const legNow = live?.trips[0] ? `${live.trips[0].id}:${live.trips[0].stage}` : "";
+  useEffect(() => {
+    if (replayed.current && lastFix.current && online) moved(lastFix.current, true);
+  }, [legNow]);
   useEffect(() => {
     if (!online) return undefined;
     if (isDemo())
@@ -99,6 +133,8 @@ export function RideStore({ children }) {
       look,
       spot,
       gps,
+      away,
+      inTown,
       setRider: rider => setBoot(b => ({ ...b, rider })),
       setOnlineNow: rider => {
         setBoot(b => ({ ...b, rider }));
@@ -132,7 +168,7 @@ export function RideStore({ children }) {
         return r;
       }
     }),
-    [boot, error, live, spot, gps, refresh, look]
+    [boot, error, live, spot, gps, away, refresh, look]
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

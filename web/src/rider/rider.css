@@ -136,6 +136,10 @@ body:has(.rider-app) .toasts {
 .ride-warn svg {
   flex: none;
 }
+.ride-warn.test {
+  background: var(--leaf-pale);
+  color: var(--leaf);
+}
 .ride-sheet {
   position: relative;
   z-index: 4;

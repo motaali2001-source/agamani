@@ -1,0 +1,27 @@
+/* Following an order: the line that shows the rider's location is live. */
+.rider-card .live {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 2px;
+  color: var(--leaf);
+  font-size: 13px;
+  font-weight: 560;
+}
+.rider-card .live::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--leaf);
+  box-shadow: 0 0 0 3px var(--leaf-pale);
+}
+.rider-card .live.off {
+  color: var(--ink-3);
+  font-weight: 480;
+}
+.rider-card .live.off::before {
+  background: var(--ink-3);
+  box-shadow: none;
+}

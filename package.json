@@ -18,8 +18,9 @@
   "dependencies": {
     "@fontsource-variable/anek-latin": "^6.0.0",
     "@vercel/blob": "^3.0.1",
+    "leaflet": "^1.9.4",
     "lucide-react": "^1.96.0",
-    "maplibre-gl": "^6.23.1",
+    "maplibre-gl": "4.7.1",
     "nodemailer": "^11.4.0",
     "postgres": "^3.4.12",
     "react": "^19.3.1",

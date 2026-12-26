@@ -41,6 +41,7 @@ import { useRoad } from "../shared/map.jsx";
 import { ahead } from "../shared/road.js";
 import { Bill } from "./cart.jsx";
 import { useStore } from "./store.jsx";
+import "./tracking.css";
 
 const LiveMap = lazy(() => import("../shared/map.jsx").then(m => ({ default: m.LiveMap })));
 const LIVE = ["placed", "preparing", "ready", "picked_up"];
@@ -219,7 +220,13 @@ export function OrderPage({ id }) {
             </strong>
           </section>
         )}
-        {live && o.rider && <RiderCard o={o} onChat={() => setSheet("chat")} />}
+        {live && o.rider && (
+          <RiderCard
+            o={o}
+            age={o.spot && data.now ? Math.max(0, Math.round((data.now - o.spot.seen) / 1000)) : null}
+            onChat={() => setSheet("chat")}
+          />
+        )}
         {live && pushState() === "off" && boot.push && <PushAsk pushKey={boot.push} />}
         {live && (
           <section className="block to">
@@ -366,6 +373,7 @@ function LiveTop({ o, onBack, onShare }) {
           route={rest}
           pad={{ top: 80, bottom: 70, left: 50, right: 50 }}
           label="Where your order is"
+          zoomTop={64}
         />
       </Suspense>
       <div className="place-bar">
@@ -454,7 +462,8 @@ export function LiveStatus({ o, now }) {
     </section>
   );
 }
-function RiderCard({ o, onChat }) {
+/** age: seconds since the rider's phone last sent where it is, or null before it has. */
+function RiderCard({ o, age, onChat }) {
   const r = o.rider,
     unread = o.messages.filter(m => m.from !== "user").length;
   return (
@@ -464,6 +473,11 @@ function RiderCard({ o, onChat }) {
         <b>{r.name}</b>
         <small>{[r.vehicle, r.plate].filter(Boolean).join(", ")}</small>
         {r.stars > 0 && <Rating value={r.stars} />}
+        <small className={age == null ? "live off" : "live"}>
+          {age == null
+            ? "Location shows once the rider shares it"
+            : `Live location, updated ${age < 5 ? "just now" : age < 90 ? `${age} s ago` : `${Math.round(age / 60)} min ago`}`}
+        </small>
       </span>
       <button type="button" className="round" onClick={onChat} aria-label={`Message ${r.name}`}>
         <MessageCircle size={21} />

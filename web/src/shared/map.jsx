@@ -1,31 +1,54 @@
 import { useEffect, useRef, useState } from "react";
-import { LocateFixed } from "lucide-react";
+import { LocateFixed, Minus, Plus } from "lucide-react";
 import { km } from "../../../lib/core/util.js";
 import { calm } from "./hooks.js";
-// The live map: OpenFreeMap streets drawn by MapLibre, free and without a key. Loaded only when a screen needs it.
-// Phones that can't draw them, or a slow line, get OpenStreetMap's own free map tiles instead (the same fallback
-// Panskura Bazaar uses), with the same pins and route. With no connection at all, a plain grid still holds the pins.
+import { glLayer } from "./gl-layer.js";
+// The map in every app. Leaflet draws it, with the pins and the road on top, the same way on any phone. The streets are
+// OpenFreeMap's free "liberty" style, drawn by MapLibre GL inside Leaflet: the setup Panskura Bazaar uses. Phones that
+// can't draw them, or streets that don't arrive in time, get OpenStreetMap's own map pictures in the same map instead.
 
-const STREETS = "https://tiles.openfreemap.org/styles/liberty";
-let library = null;
-const loadLibrary = () =>
-  (library ||= Promise.all([
-    import("maplibre-gl"),
-    import("maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url"),
-    import("maplibre-gl/dist/maplibre-gl.css")
-  ]).then(([lib, worker]) => {
-    lib.setWorkerUrl(worker.default);
-    return lib;
-  }));
-const canDraw = () => {
-  try {
-    return !!document.createElement("canvas").getContext("webgl2");
-  } catch {
-    return false;
-  }
-};
+const STREETS = "https://tiles.openfreemap.org/styles/liberty",
+  TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  OSM =
+    '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  FREE = `<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from ${OSM}`,
+  WAIT_FOR_STREETS = 8000;
+
+let drawable = null;
+/** Asked once: every check opens a drawing context, and a phone only allows a few. */
+const canDraw = () =>
+  (drawable ??= (() => {
+    try {
+      const c = document.createElement("canvas");
+      return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    } catch {
+      return false;
+    }
+  })());
+const pick = (mod, test) => [mod?.default, mod, globalThis.maplibregl].find(x => x && test(x));
+let engine = null;
+/** Leaflet always, and MapLibre where it can draw. Fetched the first time a screen needs a map. */
+const loadEngine = () =>
+  (engine ||= Promise.all([import("leaflet"), import("leaflet/dist/leaflet.css")])
+    .then(async ([leaflet]) => {
+      const L = pick(leaflet, x => typeof x.map === "function");
+      let streets = null;
+      if (canDraw())
+        try {
+          const [gl] = await Promise.all([import("maplibre-gl"), import("maplibre-gl/dist/maplibre-gl.css")]);
+          const maplibregl = pick(gl, x => typeof x.Map === "function");
+          if (maplibregl) streets = glLayer(L, maplibregl);
+        } catch (e) {
+          console.warn("map", e);
+        }
+      return { L, streets };
+    })
+    .catch(e => {
+      engine = null;
+      throw e;
+    }));
 /** Starts fetching the map code before a screen needs it, so the map opens without a wait. */
-export const warmMap = () => (canDraw() ? loadLibrary().catch(() => null) : null);
+export const warmMap = () => loadEngine().catch(() => null);
 /** What the map area shows while the streets arrive. */
 export const MapLoading = () => (
   <div className="map-loading" role="status">
@@ -45,39 +68,42 @@ function pin({ kind, label }) {
   const el = document.createElement("div");
   el.className = `pin ${kind}`;
   el.innerHTML = `<i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[kind] || ICON.home}</svg></i>`;
-  if (label) {
-    const b = document.createElement("b");
-    b.textContent = label;
-    el.append(b);
-  }
+  const b = document.createElement("b");
+  b.textContent = label || "";
+  b.hidden = !label;
+  el.append(b);
   return el;
 }
 
 /** The road between two points. The public routing server is for light use, so each trip asks once; otherwise a straight line. */
 const roads = new Map();
+/** The road as [[lng, lat], ...], or null when the routing server can't be reached. */
+export function roadBetween(from, to) {
+  const key = [from.lat, from.lng, to.lat, to.lng].map(n => n.toFixed(3)).join();
+  if (!roads.has(key))
+    roads.set(
+      key,
+      fetch(
+        `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`,
+        { signal: AbortSignal.timeout(6000) }
+      )
+        .then(r => r.json())
+        .then(j => j.routes?.[0]?.geometry?.coordinates || null)
+        .catch(() => null)
+    );
+  return roads.get(key);
+}
 export function useRoad(from, to) {
   const key = from && to ? [from.lat, from.lng, to.lat, to.lng].map(n => n.toFixed(3)).join() : "";
   const [path, set] = useState(null);
   useEffect(() => {
     if (!key) return void set(null);
-    const straight = [
+    set([
       [from.lng, from.lat],
       [to.lng, to.lat]
-    ];
-    if (!roads.has(key))
-      roads.set(
-        key,
-        fetch(
-          `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`,
-          { signal: AbortSignal.timeout(6000) }
-        )
-          .then(r => r.json())
-          .then(j => j.routes?.[0]?.geometry?.coordinates || null)
-          .catch(() => null)
-      );
-    set(straight);
+    ]);
     let on = true;
-    roads.get(key).then(p => on && p && set(p));
+    roadBetween(from, to).then(p => on && p && set(p));
     return () => {
       on = false;
     };
@@ -93,9 +119,12 @@ function roomy(pad, box) {
   const top = Math.min(p.top, box.clientHeight * 0.2);
   return { ...p, top, bottom: Math.max(0, box.clientHeight - top - 90) };
 }
+const SELF_MOVE = 1500; // a move the map makes itself settles within this time
+
 /**
  * markers: [{ id, lat, lng, kind: "shop" | "home" | "rider", label }]. route: [[lng, lat], ...].
  * With onPick the map becomes a chooser: a fixed pin in the middle, and onPick({ lat, lng }) after each move.
+ * zoomTop: how far from the top the + and - buttons sit, or false for none.
  */
 export function LiveMap({
   center,
@@ -107,85 +136,121 @@ export function LiveMap({
   pad = 48,
   className = "",
   follow = true,
-  label = "Map"
+  label = "Map",
+  zoomTop = 12
 }) {
   const box = useRef(null),
     map = useRef(null),
     drawn = useRef(new Map()),
+    lines = useRef(null),
+    self = useRef(0),
+    touched = useRef(false),
+    [ready, setReady] = useState(false),
     [mode, setMode] = useState("wait"),
-    [refit, setRefit] = useState(0),
-    touched = useRef(false);
-  const pick = useRef(onPick),
+    [moved, setMoved] = useState(false),
+    [lost, setLost] = useState(false);
+  const pickRef = useRef(onPick),
     tap = useRef(onTap);
-  pick.current = onPick;
+  pickRef.current = onPick;
   tap.current = onTap;
+  const byHand = () => {
+    touched.current = true;
+    setMoved(true);
+  };
+  const itself = () => (self.current = Date.now());
 
   useEffect(() => {
     let gone = false,
-      ready = false,
-      giveUp;
-    if (!canDraw()) return void setMode("plain");
-    loadLibrary()
-      .then(lib => {
+      timer,
+      look;
+    loadEngine()
+      .then(({ L, streets }) => {
         if (gone || !box.current) return;
-        const m = new lib.Map({
-          container: box.current,
-          style: STREETS,
-          center: [center.lng, center.lat],
+        const m = L.map(box.current, {
+          center: [center.lat, center.lng],
           zoom,
-          attributionControl: { compact: true },
-          dragRotate: false,
-          pitchWithRotate: false,
-          fadeDuration: 100
+          minZoom: 3,
+          maxZoom: 19,
+          zoomControl: false,
+          zoomSnap: 0.5,
+          bounceAtZoomLimits: false,
+          keyboard: true
         });
-        m.touchZoomRotate.disableRotation();
-        map.current = Object.assign(m, { lib });
-        giveUp = setTimeout(() => !m.isStyleLoaded() && !gone && setMode("plain"), 9000);
-        m.once("load", () => {
-          ready = true;
-          clearTimeout(giveUp);
-          if (!gone) {
-            setMode("streets");
-            m.addSource("route", { type: "geojson", data: line(null) });
-            m.addLayer({
-              id: "route-edge",
-              type: "line",
-              source: "route",
-              layout: { "line-cap": "round", "line-join": "round" },
-              paint: { "line-color": "#fff", "line-width": 8 }
+        m.attributionControl.setPrefix(
+          '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>'
+        );
+        let base = null;
+        const pictures = () => {
+          if (gone) return;
+          clearTimeout(timer);
+          if (base) m.removeLayer(base);
+          let ok = 0,
+            bad = 0;
+          base = L.tileLayer(TILES, { maxZoom: 19, attribution: OSM })
+            .on("tileload", () => ok++ || setLost(false))
+            .on("tileerror", () => ++bad >= 4 && !ok && setLost(true))
+            .addTo(m);
+          setMode("tiles");
+        };
+        if (streets)
+          try {
+            base = streets({ gl: { style: STREETS, fadeDuration: 100 }, attribution: FREE }).addTo(m);
+            const gl = base.getMaplibreMap();
+            let shown = false;
+            gl.once("load", () => {
+              shown = true;
+              clearTimeout(timer);
+              if (!gone) setMode("streets");
             });
-            m.addLayer({
-              id: "route",
-              type: "line",
-              source: "route",
-              layout: { "line-cap": "round", "line-join": "round" },
-              paint: { "line-color": "#1a1d29", "line-width": 4.5 }
+            gl.on("error", e => {
+              console.warn("map", e?.error?.message || e);
+              if (!shown) pictures();
             });
+            gl.on("webglcontextlost", pictures); // the phone took the drawing away: show pictures instead
+            timer = setTimeout(() => !shown && pictures(), WAIT_FOR_STREETS);
+          } catch (e) {
+            console.warn("map", e);
+            pictures();
           }
-        });
-        m.on("error", e => {
-          console.warn("map", e?.error?.message);
-          if (!ready && !gone) setMode("plain");
-        });
+        else pictures();
+
         m.on("dragstart", () => {
-          touched.current = true;
+          self.current = 0;
+          byHand();
         });
-        m.on("moveend", e => {
-          if (pick.current && (e.originalEvent || touched.current)) {
+        m.on("zoomstart", () => Date.now() - self.current > SELF_MOVE && byHand());
+        m.on("moveend", () => {
+          const mine = Date.now() - self.current < SELF_MOVE;
+          if (pickRef.current && !mine) {
             const c = m.getCenter();
-            pick.current({ lat: c.lat, lng: c.lng });
+            pickRef.current({ lat: c.lat, lng: c.lng });
           }
         });
+        m.on("click", e => {
+          if (!pickRef.current) return;
+          self.current = 0;
+          byHand();
+          m.panTo(e.latlng, { animate: !calm() });
+        });
+        look = new ResizeObserver(() => {
+          itself();
+          m.invalidateSize({ pan: !!pickRef.current, animate: false });
+        });
+        look.observe(box.current);
+        map.current = Object.assign(m, { L });
+        setReady(true);
       })
       .catch(e => {
         console.warn("map", e);
-        if (!gone) setMode("plain");
+        if (!gone) setMode("off");
       });
     return () => {
       gone = true;
-      clearTimeout(giveUp);
+      clearTimeout(timer);
+      look?.disconnect();
       for (const d of drawn.current.values()) cancelAnimationFrame(d.frame);
       drawn.current.clear();
+      lines.current = null;
       map.current?.remove();
       map.current = null;
     };
@@ -194,26 +259,35 @@ export function LiveMap({
   // Pins glide to their new place instead of jumping.
   useEffect(() => {
     const m = map.current;
-    if (mode !== "streets" || !m) return;
+    if (!m) return;
     const seen = new Set();
     for (const x of markers) {
       if (!Number.isFinite(x.lat)) continue;
       seen.add(x.id);
       const d = drawn.current.get(x.id);
       if (!d) {
-        const el = pin(x);
-        if (onTap) {
-          el.style.cursor = "pointer";
-          el.addEventListener("click", () => tap.current?.(x.id));
-        }
+        const el = pin(x),
+          marker = m.L.marker([x.lat, x.lng], {
+            icon: m.L.divIcon({ className: "pin-spot", html: el, iconSize: [0, 0] }),
+            keyboard: false,
+            interactive: !!onTap,
+            zIndexOffset: x.kind === "rider" ? 600 : x.kind === "home" ? 300 : 0
+          }).addTo(m);
+        if (onTap) marker.on("click", () => tap.current?.(x.id));
         drawn.current.set(x.id, {
           at: { lat: x.lat, lng: x.lng },
-          label: x.label,
-          marker: new m.lib.Marker({ element: el, anchor: x.kind === "home" ? "bottom" : "center" })
-            .setLngLat([x.lng, x.lat])
-            .addTo(m)
+          to: { lat: x.lat, lng: x.lng },
+          marker,
+          el
         });
-      } else if (d.at.lat !== x.lat || d.at.lng !== x.lng) glide(d, x);
+      } else {
+        if (d.to.lat !== x.lat || d.to.lng !== x.lng) glide(d, x);
+        const b = d.el.querySelector("b");
+        if (b.textContent !== (x.label || "")) {
+          b.textContent = x.label || "";
+          b.hidden = !x.label;
+        }
+      }
     }
     for (const [id, d] of drawn.current)
       if (!seen.has(id)) {
@@ -221,286 +295,113 @@ export function LiveMap({
         d.marker.remove();
         drawn.current.delete(id);
       }
-  }, [mode, markers]);
+  }, [ready, markers]);
+
   useEffect(() => {
-    if (mode === "streets") map.current?.getSource("route")?.setData(line(route));
-  }, [mode, route]);
+    const m = map.current;
+    if (!m) return;
+    const at = (route || []).map(([lng, lat]) => [lat, lng]);
+    lines.current ||= [
+      { color: "#fff", weight: 8 },
+      { color: "#1a1d29", weight: 4.5 }
+    ].map(o => m.L.polyline([], { ...o, lineCap: "round", lineJoin: "round", interactive: false }).addTo(m));
+    for (const l of lines.current) l.setLatLngs(at);
+  }, [ready, route]);
 
   // Keep everything in view until the person moves the map themselves.
   const view = markers.map(x => `${x.id}${x.lat?.toFixed(3)}${x.lng?.toFixed(3)}`).join();
   const showAll = () => {
-    const m = map.current,
-      b = new m.lib.LngLatBounds();
-    for (const x of markers) if (Number.isFinite(x.lat)) b.extend([x.lng, x.lat]);
-    if (!b.isEmpty())
-      m.fitBounds(b, { padding: roomy(pad, box.current), maxZoom: 16, duration: calm() ? 0 : 700 });
+    const m = map.current;
+    if (!m) return;
+    const points = [
+      ...markers.filter(x => Number.isFinite(x.lat)).map(x => [x.lat, x.lng]),
+      ...(route || []).map(([lng, lat]) => [lat, lng])
+    ];
+    if (!points.length) return;
+    const p = roomy(pad, box.current);
+    itself();
+    if (points.length === 1) m.setView(points[0], Math.max(m.getZoom(), 15), { animate: !calm() });
+    else
+      m.fitBounds(m.L.latLngBounds(points), {
+        paddingTopLeft: [p.left, p.top],
+        paddingBottomRight: [p.right, p.bottom],
+        maxZoom: 16,
+        animate: !calm()
+      });
   };
   useEffect(() => {
-    if (mode === "streets" && map.current && follow && !touched.current && !onPick && markers.length)
-      showAll();
-  }, [mode, view, follow, JSON.stringify(pad)]);
+    if (ready && follow && !touched.current && !onPick && markers.length) showAll();
+  }, [ready, view, follow, JSON.stringify(pad)]);
   useEffect(() => {
-    if (onPick && map.current && center) {
-      const c = map.current.getCenter();
-      if (km({ lat: c.lat, lng: c.lng }, center) > 0.004)
-        map.current.easeTo({
-          center: [center.lng, center.lat],
-          zoom: Math.max(map.current.getZoom(), 16),
-          duration: calm() ? 0 : 600
-        });
+    const m = map.current;
+    if (!onPick || !m || !center) return;
+    const c = m.getCenter();
+    if (km({ lat: c.lat, lng: c.lng }, center) > 0.004) {
+      itself();
+      m.setView([center.lat, center.lng], Math.max(m.getZoom(), 16), { animate: !calm() });
     }
-  }, [center?.lat, center?.lng, mode]);
+  }, [ready, center?.lat, center?.lng]);
+  const zoomBy = step => () => {
+    byHand();
+    if (step > 0) map.current?.zoomIn();
+    else map.current?.zoomOut();
+  };
 
   return (
     <div className={`map ${mode} ${className}`} role="region" aria-label={label}>
       <div ref={box} className="map-box" />
-      {mode === "plain" && (
-        <TileMap
-          center={center}
-          zoom={zoom}
-          markers={markers}
-          route={route}
-          onPick={onPick}
-          pad={pad}
-          follow={follow}
-          touched={touched}
-          refit={refit}
-        />
-      )}
       {mode === "wait" && <MapLoading />}
       {onPick && (
         <div className="map-target" aria-hidden>
           <span />
         </div>
       )}
-      {!onPick && touched.current && markers.length > 0 && (
+      {ready && zoomTop !== false && (
+        <div className="map-zoom" style={{ top: `calc(${zoomTop}px + var(--safe-t, 0px))` }}>
+          <button type="button" aria-label="Zoom in" onClick={zoomBy(1)}>
+            <Plus size={20} aria-hidden />
+          </button>
+          <button type="button" aria-label="Zoom out" onClick={zoomBy(-1)}>
+            <Minus size={20} aria-hidden />
+          </button>
+        </div>
+      )}
+      {!onPick && moved && markers.length > 0 && (
         <button
           type="button"
           className="map-back"
           onClick={() => {
             touched.current = false;
-            if (mode === "streets") showAll();
-            else setRefit(n => n + 1);
+            setMoved(false);
+            showAll();
           }}
           aria-label="Show everything"
         >
           <LocateFixed size={20} />
         </button>
       )}
-    </div>
-  );
-}
-const line = path => ({
-  type: "Feature",
-  properties: {},
-  geometry: { type: "LineString", coordinates: path || [] }
-});
-function glide(d, to) {
-  cancelAnimationFrame(d.frame);
-  const from = { ...d.at },
-    far = km(from, to) > 3;
-  if (far || calm() || document.hidden) {
-    d.at = { lat: to.lat, lng: to.lng };
-    return void d.marker.setLngLat([to.lng, to.lat]);
-  }
-  const start = performance.now(),
-    time = 3600;
-  const step = now => {
-    const t = Math.min(1, (now - start) / time);
-    d.at = { lat: from.lat + (to.lat - from.lat) * t, lng: from.lng + (to.lng - from.lng) * t };
-    d.marker.setLngLat([d.at.lng, d.at.lat]);
-    if (t < 1) d.frame = requestAnimationFrame(step);
-  };
-  d.frame = requestAnimationFrame(step);
-}
-
-/* ---------- the fallback: OpenStreetMap tiles, drawn as plain pictures ---------- */
-const OSM = "https://tile.openstreetmap.org",
-  TILE = 256;
-/** Web Mercator, the projection every web map uses: a place to world pixels at a zoom level, and back. */
-const toWorld = ({ lat, lng }, z) => {
-  const size = TILE * 2 ** z,
-    sin = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
-  return { x: ((lng + 180) / 360) * size, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size };
-};
-const toPlace = ({ x, y }, z) => {
-  const n = Math.PI - (2 * Math.PI * y) / (TILE * 2 ** z);
-  return { lat: (180 / Math.PI) * Math.atan(Math.sinh(n)), lng: (x / (TILE * 2 ** z)) * 360 - 180 };
-};
-const zoomIn = z => Math.max(3, Math.min(19, Math.round(z)));
-/** The closest view that holds every point inside the padding. */
-function fitView(points, w, h, p) {
-  for (let z = 16; ; z--) {
-    const xy = points.map(q => toWorld(q, z)),
-      xs = xy.map(q => q.x),
-      ys = xy.map(q => q.y),
-      [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    if ((x1 - x0 <= w - p.left - p.right && y1 - y0 <= h - p.top - p.bottom) || z <= 3)
-      return {
-        z,
-        c: toPlace(
-          { x: (x0 + x1) / 2 - (p.left - p.right) / 2, y: (y0 + y1) / 2 - (p.top - p.bottom) / 2 },
-          z
-        )
-      };
-  }
-}
-/** Drag to move, buttons to zoom, a tap to drop the pin. Needs nothing but pictures, so it works on any phone. */
-function TileMap({ center, zoom, markers, route, onPick, pad, follow, touched, refit }) {
-  const box = useRef(null),
-    drag = useRef(null),
-    [size, setSize] = useState(null),
-    [view, setView] = useState(() => ({ z: zoomIn(zoom), c: center })),
-    [moving, setMoving] = useState(false),
-    [tiles, setTiles] = useState({ ok: 0, bad: 0 });
-  useEffect(() => {
-    const el = box.current,
-      look = new ResizeObserver(() => el.clientWidth && setSize({ w: el.clientWidth, h: el.clientHeight }));
-    look.observe(el);
-    return () => look.disconnect();
-  }, []);
-  const pins = markers.filter(m => Number.isFinite(m.lat)),
-    seen = [...pins, ...(route || []).map(([lng, lat]) => ({ lat, lng }))],
-    key = seen.map(q => `${q.lat.toFixed(4)},${q.lng.toFixed(4)}`).join();
-  useEffect(() => {
-    if (onPick || !follow || touched.current || !size || !seen.length) return;
-    setView(fitView(seen, size.w, size.h, roomy(pad, box.current)));
-  }, [key, size?.w, size?.h, follow, refit]);
-  useEffect(() => {
-    if (onPick && center) setView(v => (km(v.c, center) > 0.004 ? { z: Math.max(v.z, 16), c: center } : v));
-  }, [center?.lat, center?.lng]);
-
-  const zoomBy = step => () => {
-    touched.current = true;
-    setView(v => ({ ...v, z: zoomIn(v.z + step) }));
-  };
-  const down = e => {
-    if (e.button > 0 || e.target.closest("button, a")) return;
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: toWorld(view.c, view.z), z: view.z };
-    e.currentTarget.setPointerCapture?.(e.pointerId);
-  };
-  const move = e => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    const dx = e.clientX - d.x,
-      dy = e.clientY - d.y;
-    if (!d.c && Math.hypot(dx, dy) < 5) return;
-    if (!d.c) {
-      setMoving(true);
-      touched.current = true;
-    }
-    d.c = toPlace({ x: d.from.x - dx, y: d.from.y - dy }, d.z);
-    setView({ z: d.z, c: d.c });
-  };
-  const up = e => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    drag.current = null;
-    setMoving(false);
-    if (!onPick) return;
-    if (d.c) return void onPick(d.c);
-    const r = box.current.getBoundingClientRect(),
-      c = toPlace(
-        { x: d.from.x + e.clientX - r.left - r.width / 2, y: d.from.y + e.clientY - r.top - r.height / 2 },
-        d.z
-      );
-    setView({ z: d.z, c });
-    onPick(c);
-  };
-
-  const z = view.z,
-    mid = size && view.c ? toWorld(view.c, z) : null,
-    left = mid ? mid.x - size.w / 2 : 0,
-    top = mid ? mid.y - size.h / 2 : 0,
-    at = q => {
-      const w = toWorld(q, z);
-      return { x: w.x - left, y: w.y - top };
-    },
-    pictures = [];
-  if (mid)
-    for (let ty = Math.floor(top / TILE); ty <= Math.floor((top + size.h) / TILE); ty++)
-      if (ty >= 0 && ty < 2 ** z)
-        for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + size.w) / TILE); tx++)
-          pictures.push({
-            key: `${z}/${tx}/${ty}`,
-            src: `${OSM}/${z}/${((tx % 2 ** z) + 2 ** z) % 2 ** z}/${ty}.png`,
-            x: tx * TILE - left,
-            y: ty * TILE - top
-          });
-  return (
-    <div
-      ref={box}
-      className={`map-plain map-tiles${moving ? " moving" : ""}`}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={up}
-      onPointerCancel={up}
-      onDoubleClick={zoomBy(1)}
-    >
-      {pictures.map(p => (
-        <img
-          key={p.key}
-          src={p.src}
-          alt=""
-          draggable={false}
-          style={{ left: p.x, top: p.y }}
-          onLoad={() => setTiles(s => ({ ...s, ok: s.ok + 1 }))}
-          onError={e => {
-            e.currentTarget.style.visibility = "hidden"; // no broken-picture marks when a tile can't come
-            setTiles(s => ({ ...s, bad: s.bad + 1 }));
-          }}
-        />
-      ))}
-      {size && (
-        <svg viewBox={`0 0 ${size.w} ${size.h}`} aria-hidden>
-          {route && (
-            <polyline
-              points={route
-                .map(([lng, lat]) => {
-                  const q = at({ lat, lng });
-                  return `${q.x},${q.y}`;
-                })
-                .join(" ")}
-            />
-          )}
-        </svg>
-      )}
-      {mid &&
-        pins.map(m => {
-          const q = at(m);
-          return (
-            <div key={m.id} className={`pin ${m.kind}`} style={{ left: q.x, top: q.y }}>
-              <i>
-                <svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  dangerouslySetInnerHTML={{ __html: ICON[m.kind] || ICON.home }}
-                />
-              </i>
-              {m.label && <b>{m.label}</b>}
-            </div>
-          );
-        })}
-      <div className="map-zoom">
-        <button type="button" aria-label="Zoom in" onClick={zoomBy(1)}>
-          +
-        </button>
-        <button type="button" aria-label="Zoom out" onClick={zoomBy(-1)}>
-          −
-        </button>
-      </div>
-      <a className="map-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
-        © OpenStreetMap
-      </a>
-      {onPick && tiles.bad >= 4 && !tiles.ok && (
+      {onPick && (mode === "off" || (mode === "tiles" && lost)) && (
         <p className="map-note">Streets couldn&apos;t load. Tap to move the pin, or search for your area.</p>
       )}
     </div>
   );
+}
+function glide(d, to) {
+  cancelAnimationFrame(d.frame);
+  const from = { ...d.at },
+    far = km(from, to) > 3;
+  d.to = { lat: to.lat, lng: to.lng };
+  if (far || calm() || document.hidden) {
+    d.at = { ...d.to };
+    return void d.marker.setLatLng([to.lat, to.lng]);
+  }
+  const start = performance.now(),
+    time = 3600; // a little under the 4 seconds between updates, so a moving rider never stops
+  const step = now => {
+    const t = Math.min(1, (now - start) / time);
+    d.at = { lat: from.lat + (to.lat - from.lat) * t, lng: from.lng + (to.lng - from.lng) * t };
+    d.marker.setLatLng([d.at.lat, d.at.lng]);
+    if (t < 1) d.frame = requestAnimationFrame(step);
+  };
+  d.frame = requestAnimationFrame(step);
 }

@@ -13,7 +13,8 @@ import {
   Send,
   ShieldAlert,
   Store,
-  TriangleAlert
+  TriangleAlert,
+  Route
 } from "lucide-react";
 import { clock, inr, kmText, count } from "../../../lib/core/util.js";
 import { api, demoHelper, isDemo } from "../shared/api.js";
@@ -38,7 +39,7 @@ import { ahead } from "../shared/road.js";
 import { targetOf, useRide } from "./store.jsx";
 
 export function RidePage() {
-  const { boot, rider, live, spot, gps } = useRide(),
+  const { boot, rider, live, spot, gps, away } = useRide(),
     [pick, setPick] = useState(""),
     [done, setDone] = useState(null),
     sheet = useRef(null),
@@ -81,13 +82,25 @@ export function RidePage() {
         pad={{ top: 110, bottom: covered + 28, left: 60, right: 60 }}
         label="Map"
         className="ride-map"
+        zoomTop={140}
       />
       <Top />
-      {gps && live?.online && (
+      {gps && live?.online ? (
         <p className="ride-warn" role="alert">
           <TriangleAlert size={19} aria-hidden />
           {gps}
         </p>
+      ) : (
+        away > 0 &&
+        live?.online && (
+          <p className="ride-warn test" role="status">
+            <Route size={19} aria-hidden />
+            <span>
+              Test ride: you&apos;re {kmText(away)} from {boot.city.name}, so your real movement is shown on
+              the road there.
+            </span>
+          </p>
+        )
       )}
       <section className="ride-sheet" ref={sheet}>
         {!live ? null : done ? (
@@ -179,7 +192,7 @@ function SosSheet({ open, onClose }) {
 
 /* ---------- between orders ---------- */
 function Idle() {
-  const { rider, live, setOnlineNow, look, boot, take } = useRide(),
+  const { rider, live, setOnlineNow, look, boot, take, inTown } = useRide(),
     say = useSay(),
     { target1, bonus1, target2, bonus2 } = boot.pay,
     n = live.today.trips,
@@ -187,7 +200,7 @@ function Idle() {
   const flip = useAction(async on => {
     try {
       wakeSound();
-      const spot = on ? await whereAmI() : {};
+      const spot = on ? inTown(await whereAmI()) : {};
       const r = await api.post("/ride/online", { on, ...spot });
       setOnlineNow(r.rider);
       await look();
