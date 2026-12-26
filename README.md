@@ -13,9 +13,9 @@ Each one installs on a phone from the browser menu ("Add to Home screen") with i
 
 ## Two ways it runs
 
-**Without a database** the whole server runs inside the visitor's browser with sample restaurants and practice customers, so anyone can try all four apps. Nothing is stored on a server and no real order can happen.
+**As a demo**, until a database is connected and `ADMIN_PASSWORD` is set. The whole server runs inside the visitor's browser with sample restaurants and practice customers, so anyone can try all four apps. Nothing is stored on a server and no real order can happen.
 
-**With a database** the same code runs on the server. It creates its own tables on the first visit. Nothing needs to be rebuilt or imported.
+**For real**, once both are there. The same code runs on the server and creates its own tables on the first visit. Nothing needs to be rebuilt or imported.
 
 ## Going live
 

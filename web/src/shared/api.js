@@ -1,4 +1,4 @@
-// Talks to the server. When the site has no database yet, the same calls are answered by the demo backend inside the browser.
+// Talks to the server. Until the site is set up, the same calls are answered by the demo backend inside the browser.
 export class ApiError extends Error {
   constructor(message, status, code, data = {}) {
     super(message);
@@ -42,7 +42,7 @@ async function switchToDemo() {
 
 async function call(method, path, body) {
   let r = await transport(method, path, body);
-  if (r.data.code === "no_database") {
+  if (r.data.code === "not_set_up") {
     await switchToDemo();
     r = await transport(method, path, body);
   }

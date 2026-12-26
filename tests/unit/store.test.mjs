@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { memoryStore } from "../../lib/store/memory.js";
+import { ensureStart } from "../../lib/app/samples.js";
 
 const kinds = [["memory", async () => memoryStore()]];
 if (process.env.TEST_DATABASE_URL) {
@@ -37,6 +38,17 @@ for (const [kind, open] of kinds)
       assert.equal(await db.addOnce("users", { id: b, name: tag, phone }), null);
       await db.add("users", { id: b, name: tag, credit: 500, created: 5 });
       await db.add("users", { id: id(), name: tag, created: 6 });
+    });
+    await t.test("adds many rows at once and leaves the ones already there alone", async () => {
+      const many = [1, 2, 3].map(n => ({ id: `many-${a}-${n}`, uid: a, rid: `r${n}`, created: n }));
+      await db.addAll("favs", many.slice(0, 1));
+      await db.addAll("favs", [{ ...many[0], rid: "changed" }, ...many.slice(1)]);
+      await db.addAll("favs", []);
+      const kept = await db.all("favs", { uid: a }, { order: "created" });
+      assert.deepEqual(
+        kept.map(x => x.rid),
+        ["r1", "r2", "r3"]
+      );
     });
     await t.test("filters, sorts, limits", async () => {
       assert.equal(await db.count("users", { name: tag }), 3);
@@ -87,3 +99,24 @@ for (const [kind, open] of kinds)
       assert.equal(await db.del("users", { name: tag }), 3);
     });
   });
+
+test("a new database is filled once, completely or not at all", async () => {
+  const db = memoryStore(),
+    cutOff = {
+      ...db,
+      tx: job =>
+        db.tx(t =>
+          job({
+            ...t,
+            addAll: (table, rows) =>
+              table === "items" ? Promise.reject(new Error("cut off")) : t.addAll(table, rows)
+          })
+        )
+    };
+  await assert.rejects(ensureStart(cutOff, 1), /cut off/);
+  assert.equal(await db.count("restaurants"), 0, "nothing is left from the failed start");
+  const answers = await Promise.all([ensureStart(db, 1), ensureStart(db, 1)]);
+  assert.deepEqual(answers.sort(), [false, true], "only one of two servers does the work");
+  assert.ok((await db.count("restaurants")) > 5 && (await db.count("items")) > 50);
+  assert.equal(await ensureStart(db, 2), false);
+});

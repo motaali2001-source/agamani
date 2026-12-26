@@ -228,3 +228,22 @@ test("photos come back as pictures, never as pages", async () => {
   assert.equal(picture.headers.get("content-type"), "image/png");
   assert.equal(picture.headers.get("x-content-type-options"), "nosniff");
 });
+
+test("on Vercel the site stays a demo until it has a database and an owner's password", async () => {
+  const kept = { ...process.env },
+    ask = async path => {
+      const answer = await respond(new Request(`https://agamani.test${path}`));
+      return [answer.status, (await answer.json()).code];
+    };
+  try {
+    Object.assign(process.env, { VERCEL: "1", DATABASE_URL: "", ADMIN_PASSWORD: "" });
+    assert.deepEqual(await ask("/api/boot"), [503, "not_set_up"]);
+    assert.deepEqual(await ask("/api/health"), [503, "not_set_up"]);
+    process.env.DATABASE_URL = "postgres://nobody@127.0.0.1:1/none"; // never opened: there is no password yet
+    assert.deepEqual(await ask("/api/boot"), [503, "not_set_up"]);
+  } finally {
+    for (const k of ["VERCEL", "DATABASE_URL", "ADMIN_PASSWORD"])
+      if (kept[k] === undefined) delete process.env[k];
+      else process.env[k] = kept[k];
+  }
+});

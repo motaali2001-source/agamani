@@ -220,7 +220,7 @@ async function pastOrders(db, now) {
       });
     }
   }
-  for (const [table, list] of Object.entries(rows)) for (const row of list) await db.addOnce(table, row);
+  for (const [table, list] of Object.entries(rows)) await db.addAll(table, list);
   for (const [i, p] of people.entries())
     await db.add("users", {
       id: p.id,
