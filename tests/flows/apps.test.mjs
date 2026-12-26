@@ -34,7 +34,7 @@ const carried = page =>
 
 test("a customer finds food, orders it, follows it home and rates it", async () => {
   const { page, shot, fits, close } = await open("/");
-  await page.getByRole("heading", { name: /deliver to/ }).waitFor();
+  await page.getByRole("heading", { name: /delivering to you/i }).waitFor();
   await shot("home");
   await fits();
   await page.locator(".seek-main").click();
@@ -46,6 +46,8 @@ test("a customer finds food, orders it, follows it home and rates it", async () 
   await shot("dish");
   await page.locator(".item-foot .btn").click();
   await page.locator(".cart-bar").click();
+  await page.locator(".saving .btn-main").click(); // the best coupon, one tap away
+  await page.getByText(/You saved ₹/).waitFor();
   await page.locator(".tip .chip").nth(1).click();
   await shot("cart");
   await fits();
@@ -65,9 +67,57 @@ test("a customer finds food, orders it, follows it home and rates it", async () 
     await page.locator(".status").getByText(step).first().waitFor({ timeout: 90000 });
   await shot("on-the-way");
   await fits();
-  await page.getByText("Delivered").first().waitFor({ timeout: 150000 }); // the demo needs about 90 seconds
-  await page.getByRole("radio", { name: "5 stars" }).first().click();
+  await page.getByRole("heading", { name: "Delivered" }).waitFor({ timeout: 150000 }); // the demo needs about 90 seconds
+  await page.locator(".sheet").getByRole("radio", { name: "5 stars" }).first().click();
   await shot("rating");
+  await page.getByRole("button", { name: "Send rating" }).click();
+  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  // The same meal again, from the list of past orders and from the home screen.
+  await page.goto(`${site.base}/orders`);
+  await page.locator(".past-rated").waitFor();
+  await shot("orders");
+  await page.locator(".past").getByRole("button", { name: "Reorder" }).click();
+  await page.waitForURL(/\/cart/);
+  await page.locator(".line", { hasText: "Mutton Biryani" }).waitFor();
+  await page.goto(site.base);
+  await page.locator(".again", { hasText: "Handi Mahal" }).waitFor();
+  await close();
+});
+
+test("the home list turns to one food, to a price, and back", async () => {
+  const { page, shot, close } = await open("/");
+  await page.getByRole("tab", { name: "Pizza" }).click();
+  await page.getByRole("heading", { name: /for pizza/i }).waitFor();
+  assert.match(await page.locator(".place-card figcaption").first().innerText(), /pizza/i);
+  await shot("pizza");
+  await page.evaluate(() => history.back());
+  await page.getByRole("heading", { name: /delivering to you/i }).waitFor();
+  await page.getByRole("button", { name: "Rating 4.0+" }).click();
+  await page.locator(".place-card").first().waitFor();
+  await page.locator(".tabs a", { hasText: "Under ₹250" }).click();
+  await page.locator(".place-dishes .dish-card").first().waitFor();
+  await shot("under");
+  await page.locator('.dish-card .add-btn[aria-label^="Add "]').first().click(); // one without options goes straight in
+  await page.locator(".cart-bar").waitFor();
+  await page.goto(`${site.base}/offers`);
+  await page.getByRole("button", { name: "Tap to apply" }).first().click();
+  await page.waitForURL(/\/cart/);
+  await close();
+});
+test("prices stay hidden while guests choose, and show in the cart", async () => {
+  const { page, shot, close } = await open("/r/roshni-dhaba"),
+    menu = () => page.locator(".menu-list").innerText();
+  await page.locator(".dish").first().waitFor();
+  assert.match(await menu(), /₹/);
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByText("Hide prices for guests").click();
+  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  assert.doesNotMatch(await menu(), /₹/);
+  await shot("no-prices");
+  await page.locator('.dish .add-btn[aria-label^="Add "]').first().click();
+  assert.doesNotMatch(await page.locator(".cart-bar").innerText(), /₹/);
+  await page.locator(".cart-bar").click();
+  assert.match(await page.locator(".line").first().innerText(), /₹/);
   await close();
 });
 
@@ -165,8 +215,12 @@ for (const size of [PHONE, { width: 1360, height: 860 }])
 test("every page fits every screen, from a small phone to a desk", async () => {
   const pages = [
     "/",
-    "/r/shiuli-rannaghar",
+    "/r/the-thali-company",
     "/search",
+    "/under",
+    "/c/quick",
+    "/orders",
+    "/account",
     "/cart",
     "/offers",
     "/plus",
@@ -202,7 +256,7 @@ test("the phone's back button closes panels first, then leaves the screen", asyn
   assert.deepEqual([await panels(), where()], [0, place], "the first press closes the dish");
   await back();
   assert.deepEqual([await panels(), where()], [0, "/"], "the next press goes home");
-  await page.getByRole("button", { name: "Sort", exact: true }).click();
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page.locator(".sheet").waitFor();
   await page.locator(".sheet-close").click();
   await page.waitForTimeout(700);

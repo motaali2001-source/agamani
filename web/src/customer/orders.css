@@ -1,0 +1,147 @@
+.orders {
+  display: grid;
+  gap: 16px;
+  padding-top: 14px;
+}
+.members {
+  min-height: 100dvh;
+}
+html:has(.orders) {
+  background: var(--mist);
+}
+.members:has(.orders) {
+  background: var(--mist);
+}
+.orders .seek.plain {
+  background: #fff;
+}
+.past {
+  border-radius: 20px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(20 22 32 / 0.06);
+}
+.past-shop {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  background: linear-gradient(#f7f8fb, #fff);
+}
+.past-shop .photo {
+  height: 58px;
+  border-radius: 13px;
+}
+.past-shop > span:last-child {
+  display: grid;
+}
+.past-shop b {
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+.past-shop em {
+  display: flex;
+  align-items: center;
+  color: var(--flame);
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: 640;
+}
+.past-what {
+  display: block;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+}
+.past-what ul {
+  display: grid;
+  gap: 7px;
+  padding: 13px 0;
+  font-size: 15.5px;
+}
+.past-what li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.past-what > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px dashed #d4d8e0;
+}
+.past-what > div > span {
+  display: grid;
+  gap: 1px;
+}
+.past-what b {
+  color: var(--ink-2);
+  font-size: 14.5px;
+  font-weight: 660;
+}
+.past-what .is-done {
+  color: var(--leaf);
+}
+.past-what .is-off {
+  color: var(--chilli);
+}
+.past.live .past-what b {
+  color: #b25c00;
+}
+.past-what strong {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 720;
+}
+.past-what strong svg {
+  color: var(--ink-3);
+}
+.past footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
+}
+.past-stars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #b9bec9;
+}
+.past-stars small {
+  margin-right: 5px;
+}
+.past-stars button {
+  padding: 5px 2px;
+}
+.past-rated {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+.past-rated b {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: #fff4d9;
+  color: #8a5a00;
+  font-weight: 720;
+}
+.past-live {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 620;
+}

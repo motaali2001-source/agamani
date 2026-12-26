@@ -24,35 +24,50 @@ export function useStored(key, initial) {
   return [value, save];
 }
 
-const cache = new Map();
+const cache = new Map(),
+  coming = new Map();
+function ask(key, load) {
+  const job = load().then(data => {
+    if (cache.size > 60) cache.delete(cache.keys().next().value);
+    cache.set(key, data);
+    return data;
+  });
+  coming.set(key, job);
+  const done = () => coming.get(key) === job && coming.delete(key);
+  job.then(done, done);
+  return job;
+}
+/** Asks for a screen's data before the screen is there. The screen then joins the same request. */
+export const preload = (key, load) => void ask(key, load);
 /** Loads data for a screen. A screen seen before shows its last data at once and refreshes behind it. */
 export function useLoad(key, load, { keep = true } = {}) {
   const [state, set] = useState(() => ({ key, data: keep ? cache.get(key) : undefined, error: null }));
   const run = useRef(load);
   run.current = load;
   const live = useRef(0);
-  const refresh = useCallback(async () => {
-    const turn = ++live.current;
-    try {
-      const data = await run.current();
-      if (turn !== live.current) return data;
-      if (cache.size > 60) cache.delete(cache.keys().next().value);
-      cache.set(key, data);
-      set({ key, data, error: null });
-      return data;
-    } catch (error) {
-      if (turn === live.current) set(s => ({ key, data: s.key === key ? s.data : undefined, error }));
-      return undefined;
-    }
-  }, [key]);
+  const get = useCallback(
+    async join => {
+      const turn = ++live.current;
+      try {
+        const data = await ((join && coming.get(key)) || ask(key, () => run.current()));
+        if (turn === live.current) set({ key, data, error: null });
+        return data;
+      } catch (error) {
+        if (turn === live.current) set(s => ({ key, data: s.key === key ? s.data : undefined, error }));
+        return undefined;
+      }
+    },
+    [key]
+  );
+  const refresh = useCallback(() => get(false), [get]);
   useEffect(() => {
     if (key === null) return undefined;
     set(s => (s.key === key ? s : { key, data: keep ? cache.get(key) : undefined, error: null }));
-    refresh();
+    get(true); // two parts of a screen that need the same data share one request
     return () => {
       live.current++;
     };
-  }, [key, refresh]);
+  }, [key, get]);
   const put = useCallback(
     next =>
       set(s => {

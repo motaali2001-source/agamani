@@ -139,7 +139,7 @@ textarea.plain-input {
   color: var(--ink-2);
   box-shadow: 0 1px 0 var(--line);
 }
-.open-bar > span {
+.open-bar > span:not(.logo) {
   flex: 1;
   display: grid;
 }
@@ -418,7 +418,7 @@ body:has(.incoming) .toasts {
 .incoming-top > div {
   flex: 1;
 }
-.incoming-top .flower {
+.incoming-top > svg {
   animation: sway 1s ease-in-out infinite alternate;
 }
 @keyframes sway {
@@ -662,12 +662,12 @@ body:has(.incoming) .toasts {
 .headline.night {
   padding: 22px 24px;
   border-radius: 24px;
-  background: linear-gradient(120deg, var(--flame), #ef6a2f);
+  background: linear-gradient(120deg, var(--flame), #f0465a);
   color: #fff;
 }
 .headline.night small,
 .headline.night span {
-  color: #ffe1d6;
+  color: #ffe0e4;
 }
 .between .segmented {
   width: 170px;
@@ -912,9 +912,6 @@ body:has(.incoming) .toasts {
   color: #e9e9ee;
   font-size: 18px;
   margin-bottom: 8px;
-}
-.join .petal.lit {
-  fill: #fff;
 }
 .join > header .btn {
   min-width: 230px;

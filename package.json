@@ -16,7 +16,6 @@
     "check": "npm run lint && npm test && npm run test:apps"
   },
   "dependencies": {
-    "@fontsource-variable/anek-latin": "^6.0.0",
     "@vercel/blob": "^3.0.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.96.0",

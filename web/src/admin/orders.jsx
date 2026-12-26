@@ -152,7 +152,7 @@ export function OrderSheet() {
       ) : (
         <div className="detail">
           <div className="detail-top">
-            <Progress petals={o.petals} big />
+            <Progress step={o.petals} big />
             <div>
               <b className="total">{inr(o.total)}</b>
               <p>

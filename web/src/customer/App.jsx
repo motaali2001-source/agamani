@@ -1,39 +1,42 @@
 import { lazy, Suspense, useEffect } from "react";
-import { House, ReceiptText, Search, UserRound } from "lucide-react";
+import { BadgeIndianRupee, Bike, ReceiptText, UserRound } from "lucide-react";
 import { isDemo } from "../shared/api.js";
+import { endSplash } from "../shared/device.js";
 import { useOnline } from "../shared/hooks.js";
 import { Link, Router, match, useRouter } from "../shared/router.jsx";
 import { Button, Empty, Failed, Guard, Loader, Messages, cx } from "../shared/ui.jsx";
-import {
-  AccountPage,
-  DecidePage,
-  FavouritesPage,
-  HelpPage,
-  OffersPage,
-  OrdersPage,
-  PlusPage,
-  WalletPage
-} from "./account.jsx";
+import { AccountPage } from "./account.jsx";
 import { CartBar, CartPage } from "./cart.jsx";
+import { CollectionPage } from "./collection.jsx";
+import { DecidePage } from "./decide.jsx";
+import { HelpPage } from "./help.jsx";
 import { Home } from "./home.jsx";
 import { PlacesSheet } from "./location.jsx";
-import { LiveBar, OrderPage, TrackPage } from "./order.jsx";
+import { OffersPage, PlusPage, WalletPage } from "./offers.jsx";
+import { LiveBar, OrderPage } from "./order.jsx";
+import { OrdersPage } from "./orders.jsx";
 import { PlacePage } from "./place.jsx";
+import { SavedPage } from "./saved.jsx";
 import { SearchPage } from "./search.jsx";
 import { SignInSheet } from "./signin.jsx";
 import { Store, useStore } from "./store.jsx";
+import { TrackPage } from "./track.jsx";
+import { UnderPage } from "./under.jsx";
 
 const Dock = lazy(() => import("../demo/Dock.jsx"));
 const PAGES = [
   ["/", Home],
   ["/search", SearchPage],
+  ["/c/:id", CollectionPage],
+  ["/under", UnderPage],
   ["/r/:slug", PlacePage],
   ["/cart", CartPage],
   ["/orders", OrdersPage],
   ["/order/:id", OrderPage],
   ["/t/:id/:token", TrackPage],
   ["/account", AccountPage],
-  ["/favourites", FavouritesPage],
+  ["/saved", SavedPage],
+  ["/favourites", SavedPage], // its address before
   ["/wallet", WalletPage],
   ["/offers", OffersPage],
   ["/plus", PlusPage],
@@ -52,6 +55,10 @@ function Screens() {
       } catch {}
     }
   }, [query.ref]);
+  const ready = !!(boot || error);
+  useEffect(() => {
+    if (ready) endSplash();
+  }, [ready]);
   if (!boot) return error ? <Failed error={error} retry={refresh} /> : <Loader />;
   let page = null;
   for (const [pattern, Page] of PAGES) {
@@ -88,10 +95,10 @@ function Screens() {
     </>
   );
 }
-/** The four places people go most, always one tap away, like the food apps people already know. */
+/** The four places people go most, always one tap away. */
 const TABS = [
-  ["/", "Home", House],
-  ["/search", "Search", Search],
+  ["/", "Delivery", Bike],
+  ["/under", "Under ₹250", BadgeIndianRupee],
   ["/orders", "Orders", ReceiptText],
   ["/account", "Account", UserRound]
 ];

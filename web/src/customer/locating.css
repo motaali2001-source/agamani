@@ -1,14 +1,4 @@
 /* Choosing a place: how sure the phone is, and the pulse while it finds itself. */
-.pick-acc {
-  margin: -6px 0 14px;
-  padding: 9px 12px;
-  border-radius: 12px;
-  background: var(--flame-pale);
-  color: var(--ink);
-  font-size: 13.5px;
-  line-height: 1.4;
-}
-
 /* finding the phone's position */
 .locating {
   display: grid;
@@ -33,7 +23,7 @@
   border-radius: 50%;
   background: var(--flame);
   color: #fff;
-  box-shadow: 0 6px 18px rgb(214 60 15 / 0.35);
+  box-shadow: 0 6px 18px rgb(225 32 58 / 0.32);
 }
 .locating-dot svg {
   position: relative;
@@ -320,4 +310,45 @@
 /* when the streets can't load, the map's own note says what to do instead */
 .pick-frame:has(.map-note) .pick-hint {
   display: none;
+}
+/* saved places, and the form for one */
+.pick-map {
+  height: 46dvh;
+  min-height: 280px;
+  margin: 0 -20px;
+}
+.pick-name {
+  display: flex;
+  gap: 9px;
+  padding: 14px 0;
+  font-weight: 560;
+}
+.pick-name svg {
+  color: var(--flame);
+  flex: none;
+  margin-top: 2px;
+}
+.saved {
+  display: flex;
+  align-items: center;
+}
+.saved .row {
+  flex: 1;
+  min-width: 0;
+  box-shadow: none;
+}
+.saved small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.more summary {
+  color: var(--flame);
+  font-weight: 580;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.more .two {
+  margin-top: 10px;
 }

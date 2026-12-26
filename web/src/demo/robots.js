@@ -1,6 +1,7 @@
 import { MIN, km } from "../../../lib/core/util.js";
 import { takeOrder } from "../../../lib/app/tick.js";
 import { sha256 } from "../../../lib/core/crypto.js";
+import { restState } from "../../../lib/core/hours.js";
 import { COOKIE, loadSettings } from "../../../lib/app/base.js";
 import { DEMO_TOKENS, ROBOT_CUSTOMER, ROBOT_RIDERS } from "./people.js";
 // In the demo, whoever isn't being played by a person is played by a robot. They tap the same buttons people do.
@@ -145,12 +146,14 @@ export function robots({ run, request }) {
         );
     }
   }
-  /** A practice customer orders. mine: from the kitchen the restaurant app is showing; otherwise from any of them. */
+  /** A practice customer orders. mine: from the kitchen the restaurant app is showing; otherwise from any that is open. */
   async function sendOrder(mine) {
     return run(async db => {
       const rid = mine ? (await db.get("sessions", await sha256(DEMO_TOKENS[COOKIE.resto])))?.who : "";
       const shops = await db.all("restaurants", { status: "live", sample: true }),
-        shop = shops.find(s => s.id === rid) || shops[Math.floor(Math.random() * shops.length)],
+        open = shops.filter(s => restState(s, Date.now()).open),
+        any = open.length ? open : shops,
+        shop = shops.find(s => s.id === rid) || any[Math.floor(Math.random() * any.length)],
         menu = (await db.all("items", { rid: shop.id, active: true })).filter(
           i => !(i.data.groups || []).some(g => g.min)
         ),

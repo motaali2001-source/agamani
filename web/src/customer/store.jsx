@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { inr } from "../../../lib/core/util.js";
-import { api } from "../shared/api.js";
-import { buzz, forget, useStored } from "../shared/hooks.js";
+import { api, query } from "../shared/api.js";
+import { buzz, forget, preload, useStored } from "../shared/hooks.js";
 import { useSay } from "../shared/ui.jsx";
 // What every customer screen shares: who is signed in, where food goes, and the cart.
 
@@ -22,6 +21,32 @@ export const lineKey = l =>
   [l.id, l.size || "", [...(l.extras || [])].sort().join("+"), l.note || ""].join("|");
 export const cartCount = cart => cart.lines.reduce((n, l) => n + l.qty, 0);
 export const cartTotal = cart => cart.lines.reduce((n, l) => n + l.qty * l.unit, 0);
+/** Starting over with another kitchen. An offer picked while the cart was still empty stays. */
+const freshCart = old => ({ ...EMPTY, cutlery: old.cutlery, coupon: old.lines.length ? "" : old.coupon });
+/** A line from a past order, the way the cart keeps it. */
+const lineAgain = l => ({
+  id: l.id,
+  name: l.name,
+  diet: l.diet,
+  photo: l.photo,
+  unit: l.unit,
+  qty: l.qty,
+  size: l.sizeId,
+  extras: l.extras.map(e => e.id),
+  about: [l.size, ...l.extras.map(e => e.name)].filter(Boolean).join(", "),
+  note: l.note || ""
+});
+
+const placeKey = (spot, veg) => query({ lat: spot.lat.toFixed(4), lng: spot.lng.toFixed(4), veg });
+/** The two requests behind the home screen. */
+export const homeAsk = (spot, veg, more = {}) => {
+  const ask = `/home${placeKey(spot, veg)}${query(more).replace("?", "&")}`;
+  return [`home${ask}`, () => api.get(ask)];
+};
+export const shelvesAsk = (spot, veg) => {
+  const ask = `/shelves${placeKey(spot, veg)}`;
+  return [`home${ask}`, () => api.get(ask)];
+};
 
 export function Store({ children }) {
   const say = useSay(),
@@ -29,7 +54,8 @@ export function Store({ children }) {
     [error, setError] = useState(null);
   const [spot, setSpot] = useStored("ag-spot", null),
     [cart, setCart] = useStored("ag-cart", EMPTY),
-    [veg, setVeg] = useStored("ag-veg", false);
+    [veg, setVeg] = useStored("ag-veg", false),
+    [host, setHost] = useStored("ag-host", false); // prices are hidden while guests choose
   const [ask, setAsk] = useState({ place: false, sign: false }),
     waiting = useRef(null);
 
@@ -45,6 +71,11 @@ export function Store({ children }) {
     }
   }, []);
   useEffect(() => {
+    // Someone who has been here before gets the home screen's data in the same trip as their account.
+    if (spot && location.pathname === "/") {
+      preload(...homeAsk(spot, veg));
+      preload(...shelvesAsk(spot, veg));
+    }
     refresh();
   }, [refresh]);
 
@@ -65,35 +96,40 @@ export function Store({ children }) {
     waiting.current = null;
   }, []);
 
-  const addLine = useCallback(
-    async (place, line) => {
+  /** Puts dishes in the cart. Resolves to false if someone would rather keep the food they already picked elsewhere. */
+  const addLines = useCallback(
+    async (place, lines) => {
       if (cart.lines.length && cart.place?.id !== place.id) {
         const swap = await say.confirm({
-          title: "Start a new cart?",
-          text: `Your cart has food from ${cart.place.name}. One order can come from one kitchen.`,
-          yes: "Start new cart",
-          no: "Keep it"
+          title: "Replace cart items?",
+          text: `Your cart has food from ${cart.place.name}. One order can come from one restaurant.`,
+          yes: "Replace",
+          no: "Keep them"
         });
         if (!swap) return false;
       }
       buzz(12);
       setCart(old => {
-        const base = old.place?.id === place.id ? old : { ...EMPTY, cutlery: old.cutlery },
-          key = lineKey(line),
-          same = base.lines.find(l => l.key === key);
-        const lines = same
-          ? base.lines.map(l => (l.key === key ? { ...l, qty: Math.min(20, l.qty + line.qty) } : l))
-          : [...base.lines, { ...line, key }];
+        const base = old.place?.id === place.id ? old : freshCart(old),
+          all = [...base.lines];
+        for (const line of lines) {
+          const key = lineKey(line),
+            at = all.findIndex(l => l.key === key);
+          if (at < 0) all.push({ ...line, key });
+          else all[at] = { ...all[at], qty: Math.min(20, all[at].qty + line.qty) };
+        }
         return {
           ...base,
           place: { id: place.id, slug: place.slug, name: place.name, photo: place.photo },
-          lines
+          lines: all
         };
       });
       return true;
     },
     [cart.lines.length, cart.place?.id, cart.place?.name, say, setCart]
   );
+  const addLine = useCallback((place, line) => addLines(place, [line]), [addLines]);
+  const orderAgain = useCallback((rest, lines) => addLines(rest, lines.map(lineAgain)), [addLines]);
   const setQty = useCallback(
     (key, qty) =>
       setCart(old => {
@@ -151,19 +187,22 @@ export function Store({ children }) {
     chooseSpot,
     cart,
     addLine,
+    addLines,
+    orderAgain,
     setQty,
     changeCart,
     clearCart,
     veg,
     setVeg,
+    host,
+    setHost,
     toggleFav,
     favs: boot?.favs || [],
     needUser,
     endSignIn,
     asking: ask,
     openPlaces: () => setAsk(a => ({ ...a, place: true })),
-    closePlaces: () => setAsk(a => ({ ...a, place: false })),
-    money: inr
+    closePlaces: () => setAsk(a => ({ ...a, place: false }))
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

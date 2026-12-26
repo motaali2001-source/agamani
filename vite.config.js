@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { WORD } from "./web/src/shared/mark.js";
 
 const APPS = ["index", "restaurant", "rider", "admin"],
   PAGES = ["terms", "privacy", "refunds", "credits", "delete-account", "404"];
@@ -24,11 +25,15 @@ const localApi = {
   }
 };
 
-/** Writes the site's own address into the pages, so shared links show the right picture on any domain. */
+/** Writes the site's own address into the pages, so shared links show the right picture on any domain, and the name on the opening screen. */
 const SITE = process.env.SITE_HOST || process.env.VERCEL_PROJECT_PRODUCTION_URL || "agamani.in";
 const siteAddress = {
   name: "site-address",
-  transformIndexHtml: html => html.replaceAll("https://agamani.in", `https://${SITE}`),
+  transformIndexHtml: html =>
+    html
+      .replaceAll("https://agamani.in", `https://${SITE}`)
+      .replace("%WORD_BOX%", WORD.box)
+      .replace("%WORD_PATH%", WORD.path),
   generateBundle() {
     const source = `User-agent: *\nDisallow: /admin\nDisallow: /api/\nDisallow: /t/\nAllow: /\n\nSitemap: https://${SITE}/sitemap.xml\n`;
     this.emitFile({ type: "asset", fileName: "robots.txt", source });

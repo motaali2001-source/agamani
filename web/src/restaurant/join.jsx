@@ -4,7 +4,7 @@ import { api, query } from "../shared/api.js";
 import { useAction, useStored } from "../shared/hooks.js";
 import { locate, wakeSound } from "../shared/device.js";
 import { PartnerSignIn } from "../shared/partner.jsx";
-import { Button, Field, Flower, Loader, Photo, Sheet, Switch, useSay } from "../shared/ui.jsx";
+import { Button, Field, Loader, Photo, Sheet, Switch, Wordmark, useSay } from "../shared/ui.jsx";
 import { CuisinePick, HoursEditor } from "./shop.jsx";
 
 const LiveMap = lazy(() => import("../shared/map.jsx").then(m => ({ default: m.LiveMap })));
@@ -163,7 +163,7 @@ export function Join({ onDone }) {
       <header>
         <Photo src="/food/hero-paneer.webp" eager />
         <div>
-          <Flower size={44} />
+          <Wordmark height={30} />
           <h1>Your kitchen, on every phone nearby</h1>
           <p>Agamani brings the orders and the riders. You cook.</p>
           <Button onClick={() => setSheet("apply")}>Add your restaurant</Button>

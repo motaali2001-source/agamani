@@ -1,178 +1,95 @@
-import { useEffect, useMemo, useState } from "react";
-import {
-  BadgePercent,
-  ChevronDown,
-  Clock3,
-  MapPin,
-  Mic,
-  Search,
-  SlidersHorizontal,
-  Star,
-  User,
-  Wand2
-} from "lucide-react";
-import { ist } from "../../../lib/core/util.js";
-import { api, query } from "../shared/api.js";
+import { useEffect, useRef, useState } from "react";
+import { ChevronDown, MapPin, Mic, MoonStar, Search, User } from "lucide-react";
 import { useLoad } from "../shared/hooks.js";
+import { useBackCloses } from "../shared/layers.js";
 import { Link, useRouter } from "../shared/router.jsx";
-import {
-  Bones,
-  Button,
-  Chip,
-  Empty,
-  Failed,
-  Flower,
-  IconButton,
-  Photo,
-  Segmented,
-  Sheet,
-  Switch,
-  cx
-} from "../shared/ui.jsx";
-import { PlaceCard } from "./cards.jsx";
-import { useStore } from "./store.jsx";
+import { Bones, Button, Empty, Failed, IconButton, cx } from "../shared/ui.jsx";
+import { Banner, slidesFrom } from "./banner.jsx";
+import { Places } from "./cards.jsx";
+import { Filters, NO_FILTERS, filterAsk, filtersOn } from "./filters.jsx";
+import { Foot } from "./foot.jsx";
+import { Again, Explore, FoodStrip, Popular, Recommended, ShelfBones } from "./shelves.jsx";
+import { homeAsk, shelvesAsk, useStore } from "./store.jsx";
+import "./home.css";
 
-const MEALS = [
-  [5, "A late-night bite"],
-  [11, "Breakfast"],
-  [16, "Lunch"],
-  [19, "Something hot"],
-  [23, "Dinner"],
-  [24, "A late-night bite"]
-];
-const mealAt = t => MEALS.find(([h]) => ist(t).hour < h)[1];
-const HINTS = ["biryani", "kosha mangsho", "momo", "mishti doi", "chowmein", "masala dosa"];
-const SORTS = [
-  ["best", "Best match"],
-  ["fast", "Fastest first"],
-  ["rating", "Rating"],
-  ["near", "Nearest"],
-  ["low", "Price, low to high"],
-  ["high", "Price, high to low"]
-];
-const NONE = { sort: "best", fast: false, rated: false, offers: false, open: false, under: "", cuisine: "" };
+const MEATY = /Chicken|Fish/;
 
 export function Home() {
-  const { boot, spot, veg, setVeg, settings, openPlaces, user } = useStore(),
-    { go } = useRouter(),
-    [f, setF] = useState(NONE),
-    [more, setMore] = useState(false);
-  const ask = `/home${query({ lat: spot.lat.toFixed(4), lng: spot.lng.toFixed(4), veg, ...f, sort: f.sort === "best" ? "" : f.sort })}`,
-    { data, error, refresh } = useLoad(`home${ask}`, () => api.get(ask));
-  const flip = k => setF(x => ({ ...x, [k]: !x[k] })),
-    used = Object.entries(f).filter(([k, v]) => v && !(k === "sort" && v === "best")).length;
-  const open = data?.cards.filter(c => c.open) || [],
-    soonest = open.length ? Math.min(...open.map(c => c.eta.hi)) : 0;
+  const { boot, spot, veg, setVeg, settings, openPlaces } = useStore(),
+    [food, setFood] = useState(""),
+    [f, setF] = useState(NO_FILTERS);
+  const all = useLoad(...homeAsk(spot, veg)), // what the rows are made of: filters only change the list
+    { data, error, refresh } = useLoad(...homeAsk(spot, veg, { ...filterAsk(f), food })),
+    { data: shelves } = useLoad(...shelvesAsk(spot, veg));
+  useBackCloses(!!food, () => setFood(""));
+  const used = filtersOn(f),
+    plain = !food && !used,
+    offers = all.data?.offers,
+    // The server already puts what suits this hour first; the ones with an offer lead.
+    best = (all.data?.cards || []).filter(c => c.open).sort((a, b) => !!b.offer - !!a.offer),
+    first = !best.length && firstToOpen(all.data?.cards);
+  const clear = () => {
+    setF(NO_FILTERS);
+    setFood("");
+    setVeg(false);
+  };
   return (
     <main className="home">
-      <Top
-        spot={spot}
-        user={user}
-        veg={veg}
-        setVeg={setVeg}
-        onPlace={openPlaces}
-        onSearch={voice => go(voice ? "/search?voice=1" : "/search")}
-        line={greeting({
-          now: boot.now,
-          loaded: !!data,
-          soonest,
-          next: data?.cards.find(c => !c.open)?.reason
-        })}
-      />
+      <Top />
+      <Banner slides={offers && shelves ? slidesFrom(offers, shelves.picks) : []} />
+      <div className="banner-room" />
       <div className="home-body">
-        {settings.preview && (
-          <p className="strip note">
-            <Flower size={16} />
-            Preview: sample restaurants, and orders to them are only tests.
-          </p>
-        )}
+        <FoodStrip
+          list={boot.cravings.filter(c => !veg || !MEATY.test(c.name))}
+          value={food}
+          onChange={setFood}
+        />
+        <Filters value={f} onChange={setF} cuisines={all.data?.cuisines} count={data?.cards.length} />
         {!settings.open.ordering && (
           <p className="strip warn">
             {settings.open.note || "Ordering is paused for now. You can still look around."}
           </p>
         )}
-        <section aria-labelledby="crave">
-          <h2 id="crave">What are you craving?</h2>
-          <div className="rail craving">
-            {boot.cravings
-              .filter(c => !veg || !/Chicken|Fish|Rolls/.test(c.name))
-              .map((c, i) => (
-                <Link key={c.name} to={`/search?q=${encodeURIComponent(c.name)}`}>
-                  <Photo src={c.photo} eager={i < 8} />
-                  <span>{c.name}</span>
-                </Link>
-              ))}
-          </div>
-        </section>
-        {data?.offers.length > 0 && (
-          <section aria-label="Offers" className="rail offers">
-            {data.offers.map((o, i) => (
-              <Link key={o.code} to="/offers" className={`deal deal-${i % 3}`}>
-                <span className="deal-text">
-                  <b>{o.text.split(" above ")[0]}</b>
-                  <span>{o.title}</span>
-                  <code>{o.code}</code>
-                </span>
-                <Photo src={boot.cravings[(i * 5 + 1) % boot.cravings.length]?.photo} />
-              </Link>
-            ))}
-          </section>
+        {first && (
+          <p className="asleep-note">
+            <MoonStar size={26} aria-hidden />
+            <span>
+              <b>Restaurants are closed for now</b>
+              {first.name} opens first,{" "}
+              {first.reason.replace("Opens ", "").replace("tomorrow,", "tomorrow at")}. You can order ahead
+              from any menu.
+            </span>
+          </p>
         )}
-        <DecideCard onClick={() => go("/decide")} />
-        <section aria-labelledby="near">
-          <h2 id="near" className="near">
-            {data
-              ? data.total
-                ? `${data.total} ${data.total === 1 ? "restaurant delivers" : "restaurants deliver"} to ${spot.guess ? spot.label : spot.area?.split(",")[0] || spot.label}`
-                : "Restaurants near you"
-              : "Finding restaurants near you"}
+        {plain && settings.preview && (
+          <p className="strip note">
+            Preview: these restaurants and their ratings are samples, and orders are only tests.
+          </p>
+        )}
+        {plain && !shelves && <ShelfBones />}
+        {plain && best.length > 3 && <Recommended cards={best.slice(0, 12)} />}
+        {plain && shelves?.again.length > 0 && <Again meals={shelves.again} />}
+        {plain && shelves && (
+          <Explore
+            picks={shelves.picks}
+            best={offers?.length ? offers[0].text.split(/ (up|above) /)[0] : ""}
+          />
+        )}
+        {plain && shelves?.popular.length > 2 && <Popular dishes={shelves.popular} />}
+        <section className="shelf" aria-labelledby="near">
+          <h2 id="near" className="caps">
+            {heading({ data, food, used })}
           </h2>
-          <div className="filters rail" role="toolbar" aria-label="Filters">
-            <Chip icon={SlidersHorizontal} on={used > 0 || undefined} onClick={() => setMore(true)}>
-              {used ? `Filters, ${used} on` : "Sort"}
-            </Chip>
-            <Chip icon={Clock3} on={f.fast} onClick={() => flip("fast")}>
-              Under 30 min
-            </Chip>
-            <Chip icon={BadgePercent} on={f.offers} onClick={() => flip("offers")}>
-              Offers
-            </Chip>
-            <Chip icon={Star} on={f.rated} onClick={() => flip("rated")}>
-              Rating 4+
-            </Chip>
-            <Chip on={f.open} onClick={() => flip("open")}>
-              Open now
-            </Chip>
-            {data?.cuisines.slice(0, 8).map(c => (
-              <Chip
-                key={c}
-                on={f.cuisine === c}
-                onClick={() => setF(x => ({ ...x, cuisine: x.cuisine === c ? "" : c }))}
-              >
-                {c}
-              </Chip>
-            ))}
-          </div>
           {error && !data ? (
             <Failed error={error} retry={refresh} />
           ) : !data ? (
             <Bones count={3} />
           ) : data.cards.length ? (
-            <div className="places">
-              {data.cards.map((c, i) => (
-                <PlaceCard key={c.id} card={c} eager={i < 2} />
-              ))}
-            </div>
-          ) : used || veg ? (
-            <Empty title="Nothing matches those filters" text="Take one off to see more restaurants.">
-              <Button
-                kind="quiet"
-                onClick={() => {
-                  setF(NONE);
-                  setVeg(false);
-                }}
-              >
-                Clear filters
+            <Places key={food} cards={data.cards} />
+          ) : !plain || veg ? (
+            <Empty title="Nothing here right now" text="Try another food, or take a filter off.">
+              <Button kind="quiet" onClick={clear}>
+                Clear everything
               </Button>
             </Empty>
           ) : (
@@ -186,40 +103,48 @@ export function Home() {
         </section>
         <Foot />
       </div>
-      <FilterSheet
-        open={more}
-        onClose={() => setMore(false)}
-        value={f}
-        onChange={setF}
-        cuisines={data?.cuisines || []}
-        count={data?.cards.length}
-      />
     </main>
   );
 }
-
-/** A line that changes with the hour: the meal, and how soon the nearest kitchen can bring it. */
-function greeting({ now, loaded, soonest, next }) {
-  const meal = mealAt(now);
-  if (!loaded) return meal;
-  if (soonest) return `${meal}, about ${soonest} minutes away`;
-  return next ? `Kitchens are resting. ${next.replace(/^Opens/, "The first opens")}` : meal;
+function heading({ data, food, used }) {
+  if (!data) return "Finding restaurants near you";
+  const open = data.cards.filter(c => c.open).length,
+    n = food || used ? data.cards.length : open,
+    places = n === 1 ? "restaurant" : "restaurants";
+  if (food) return `${n} ${places} for ${food}`;
+  if (data.cards.length && !open) return "Opening later";
+  return n ? `${n} ${places} delivering to you` : "Restaurants near you";
 }
-function Top({ spot, user, veg, setVeg, onPlace, onSearch, line }) {
-  const [hint, setHint] = useState(0);
+/** Of the restaurants that say when they open, the one that opens first. */
+const firstToOpen = (cards = []) =>
+  cards.filter(c => c.opensAt).sort((a, b) => a.opensAt - b.opensAt)[0] || null;
+
+const HINTS = ["biryani", "pizza", "butter chicken", "burger", "momo", "masala dosa"];
+/** Where it goes, who you are, and search. The search row stays at the top while the rest scrolls away. */
+function Top() {
+  const { spot, user, veg, setVeg, openPlaces } = useStore(),
+    { go } = useRouter(),
+    [hint, setHint] = useState(0),
+    [stuck, setStuck] = useState(false),
+    edge = useRef(null);
   useEffect(() => {
     const t = setInterval(() => setHint(h => (h + 1) % HINTS.length), 2800);
     return () => clearInterval(t);
   }, []);
+  useEffect(() => {
+    const o = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting));
+    o.observe(edge.current);
+    return () => o.disconnect();
+  }, []);
   return (
     <>
       <header className="top">
-        <button type="button" className="where" onClick={onPlace}>
-          <MapPin size={24} aria-hidden />
+        <button type="button" className="where" onClick={openPlaces}>
+          <MapPin size={25} fill="currentColor" stroke="var(--flame)" strokeWidth={1.6} aria-hidden />
           <span>
             <b>
               {spot.label}
-              <ChevronDown size={18} aria-hidden />
+              <ChevronDown size={19} strokeWidth={2.6} aria-hidden />
             </b>
             <small>{spot.area || "Choose where to deliver"}</small>
           </span>
@@ -228,125 +153,27 @@ function Top({ spot, user, veg, setVeg, onPlace, onSearch, line }) {
           {user?.name ? user.name[0].toUpperCase() : <User size={21} aria-hidden />}
         </Link>
       </header>
-      <div className="top-seek">
+      <i ref={edge} className="top-edge" />
+      <div className={cx("top-seek", stuck && "stuck")}>
         <div className="seek">
-          <button type="button" className="seek-main" onClick={() => onSearch(false)}>
-            <Search size={20} aria-hidden />
+          <button type="button" className="seek-main" onClick={() => go("/search")}>
+            <Search size={21} strokeWidth={2.4} aria-hidden />
             <span>
-              Search for <i key={hint}>{HINTS[hint]}</i>
+              Search "<i key={hint}>{HINTS[hint]}</i>"
             </span>
           </button>
-          <IconButton icon={Mic} label="Search by voice" onClick={() => onSearch(true)} />
+          <IconButton icon={Mic} label="Search by voice" onClick={() => go("/search?voice=1")} />
         </div>
         <label className={cx("veg-toggle", veg && "on")}>
-          <span>Veg</span>
+          <span>
+            Veg
+            <br />
+            mode
+          </span>
           <input type="checkbox" role="switch" checked={veg} onChange={e => setVeg(e.target.checked)} />
           <i aria-hidden />
         </label>
       </div>
-      <p className="hello">
-        <Clock3 size={15} aria-hidden />
-        {line}
-      </p>
     </>
-  );
-}
-const DecideCard = ({ onClick }) => (
-  <button type="button" className="decide-card" onClick={onClick}>
-    <span>
-      <b>
-        <Wand2 size={19} aria-hidden />
-        Can't decide?
-      </b>
-      <small>Say how many people and how much to spend. We'll put together three full meals.</small>
-    </span>
-    <Photo src="/food/hero-curry.webp" />
-  </button>
-);
-
-function FilterSheet({ open, onClose, value: f, onChange, cuisines, count }) {
-  const set = p => onChange({ ...f, ...p });
-  return (
-    <Sheet
-      open={open}
-      onClose={onClose}
-      title="Sort and filter"
-      foot={
-        <div className="pair">
-          <Button kind="quiet" onClick={() => onChange(NONE)}>
-            Clear all
-          </Button>
-          <Button onClick={onClose}>{count === undefined ? "Show" : `Show ${count} restaurants`}</Button>
-        </div>
-      }
-    >
-      <fieldset className="options">
-        <legend>Sort by</legend>
-        {SORTS.map(([v, t]) => (
-          <label key={v}>
-            <span>{t}</span>
-            <input type="radio" name="sort" checked={f.sort === v} onChange={() => set({ sort: v })} />
-          </label>
-        ))}
-      </fieldset>
-      <div className="form">
-        <Switch on={f.open} onChange={v => set({ open: v })} label="Open now" />
-        <Switch on={f.fast} onChange={v => set({ fast: v })} label="Here in 30 minutes or less" />
-        <Switch on={f.rated} onChange={v => set({ rated: v })} label="Rated 4 and up" />
-        <Switch on={f.offers} onChange={v => set({ offers: v })} label="With an offer" />
-      </div>
-      <h3 className="sub">Cost for two</h3>
-      <Segmented
-        label="Cost for two"
-        value={f.under}
-        onChange={v => set({ under: v })}
-        options={[
-          ["", "Any"],
-          ["20000", "₹200"],
-          ["30000", "₹300"],
-          ["45000", "₹450"]
-        ]}
-      />
-      <h3 className="sub">Cuisine</h3>
-      <div className="wrap">
-        {cuisines.map(c => (
-          <Chip key={c} on={f.cuisine === c} onClick={() => set({ cuisine: f.cuisine === c ? "" : c })}>
-            {c}
-          </Chip>
-        ))}
-      </div>
-    </Sheet>
-  );
-}
-export function Foot() {
-  const { settings } = useStore(),
-    b = settings.brand,
-    year = useMemo(() => new Date().getFullYear(), []);
-  return (
-    <footer className="foot">
-      <div className="foot-brand">
-        <Flower size={34} />
-        <b>Agamani</b>
-        <p lang="bn">আগমনী</p>
-      </div>
-      <p>In Bengal, agamani is the song that welcomes someone home. Here it is dinner that arrives.</p>
-      <nav aria-label="More">
-        <a href="/restaurant">Add your restaurant</a>
-        <a href="/rider">Ride with us</a>
-        <Link to="/help">Help</Link>
-        <a href="/terms">Terms</a>
-        <a href="/privacy">Privacy</a>
-        <a href="/refunds">Refunds</a>
-        <a href="/credits">Photo credits</a>
-      </nav>
-      <small className={cx(!b.legalName && "hush")}>
-        {b.legalName}
-        {b.address && `, ${b.address}`}
-      </small>
-      <small>
-        {b.fssai && `FSSAI ${b.fssai}. `}
-        {year} Agamani
-      </small>
-    </footer>
   );
 }

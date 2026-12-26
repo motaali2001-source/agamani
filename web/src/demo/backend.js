@@ -10,7 +10,7 @@ import { robots } from "./robots.js";
 // The whole server, running inside the browser. It is the same router and the same rules as the live site, with the data kept
 // in this browser's storage, so the apps can be tried before a database is connected. All open tabs share one world.
 
-const DATA = "ag-demo-data-2", // raise the number when the stored shape changes, so old demos start fresh
+const DATA = "ag-demo-data-3", // raise the number when the stored shape changes, so old demos start fresh
   STAMP = "ag-demo-stamp",
   JAR = "ag-demo-jar";
 const read = (key, other = null) => {
@@ -72,7 +72,7 @@ const AREAS = [
   ["Old Bazar", 22.3939, 87.741],
   ["Tamluk Road", 22.3892, 87.7535],
   ["College Road", 22.4058, 87.7496],
-  ["Library Para", 22.4033, 87.7455],
+  ["Library Road", 22.4033, 87.7455],
   ["Hospital More", 22.4085, 87.7355],
   ["New Market", 22.3872, 87.7428],
   ["School Ground", 22.3918, 87.7468],

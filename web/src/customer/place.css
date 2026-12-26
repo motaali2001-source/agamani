@@ -1,0 +1,483 @@
+/* a restaurant: its photo, the facts that decide an order, then the menu */
+.place-cover {
+  position: relative;
+  height: min(76vw, 330px);
+  background: #e6e8ec;
+}
+.place-cover-photo {
+  position: absolute;
+  inset: 0;
+}
+.place-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 110px;
+  background: linear-gradient(rgb(12 8 6 / 0.5), transparent);
+  pointer-events: none;
+}
+.place-cover > .icon-btn {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  top: calc(10px + var(--safe-t));
+}
+.place-bar {
+  position: absolute;
+  z-index: 5;
+  top: calc(10px + var(--safe-t));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 9px;
+}
+.place-bar > span {
+  flex: 1;
+}
+.place-sheet {
+  position: relative;
+  z-index: 3;
+  margin-top: -30px;
+  padding: 22px var(--gutter) 6px;
+  border-radius: 26px 26px 0 0;
+  background: var(--paper);
+}
+.place-title {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.place-title h1 {
+  font-size: clamp(27px, 7.8vw, 36px);
+  font-weight: 830;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+.place-title p {
+  margin-top: 6px;
+  color: var(--ink-2);
+}
+.place-stars {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  flex: none;
+}
+.place-stars small {
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+.place-facts {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0 0;
+  font-size: 15.5px;
+}
+.place-facts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.place-facts svg {
+  color: var(--ink-2);
+}
+.place-facts li:first-child svg {
+  color: var(--leaf);
+}
+.place-sheet > .pure {
+  margin-bottom: 7px;
+  font-size: 14px;
+}
+.place-facts b {
+  font-weight: 720;
+}
+.place-sheet .strip {
+  margin-top: 14px;
+}
+.offer-line {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+  text-align: left;
+  overflow: hidden;
+}
+.offer-line > svg {
+  color: var(--offer);
+}
+.offer-line > span {
+  display: grid;
+  min-width: 0;
+  animation: hint 0.45s var(--ease);
+}
+.offer-line b {
+  font-size: 15.5px;
+  font-weight: 720;
+  line-height: 1.25;
+}
+.offer-line em {
+  display: flex;
+  align-items: center;
+  color: var(--flame);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 660;
+}
+.place-said {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+  color: var(--ink-2);
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.place-said b {
+  color: var(--ink);
+  font-weight: 640;
+}
+.place-said b + b::before {
+  content: ", ";
+  margin-left: -8px;
+  font-weight: 440;
+}
+.place-said svg {
+  flex: none;
+  margin-left: auto;
+}
+/* what stays at the top while the menu scrolls */
+.menu-edge {
+  display: block;
+  height: 1px;
+}
+.menu-bar {
+  position: sticky;
+  top: 0;
+  z-index: 14;
+  padding: 10px var(--gutter) 0;
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--line);
+}
+.menu-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.menu-tools .seek {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border-radius: 14px;
+}
+.menu-tools .seek input {
+  padding: 0 8px;
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+.menu-back {
+  width: 0;
+  margin: 0 -4px 0 -4px;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    width 0.24s var(--ease),
+    opacity 0.2s;
+}
+.menu-bar.stuck .menu-back {
+  width: 36px;
+  margin-left: -10px;
+  opacity: 1;
+}
+.menu-chips {
+  gap: 8px;
+  padding-top: 10px;
+  padding-bottom: 11px;
+}
+.menu-chips .chip {
+  height: 36px;
+}
+.menu-chips .pure {
+  align-self: center;
+  padding-right: 4px;
+}
+.menu-list {
+  padding: 0 var(--gutter);
+}
+.menu-list section + section {
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 0 var(--gutter);
+  border-top: 12px solid var(--mist);
+}
+.menu-list h2 {
+  font-size: 20px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+}
+.menu-list h2 button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 60px;
+  padding-top: 6px;
+  letter-spacing: inherit;
+  text-align: left;
+}
+.menu-list h2 svg {
+  flex: none;
+  transition: transform 0.24s var(--ease);
+}
+.menu-list h2 [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+/* the black button that lists every section */
+.menu-fab {
+  position: fixed;
+  z-index: 18;
+  right: 16px;
+  bottom: calc(22px + var(--safe-b));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 19px 0 16px;
+  border-radius: 23px;
+  background: #1c1c1f;
+  color: #fff;
+  font-weight: 720;
+  box-shadow: 0 10px 26px -8px rgb(0 0 0 / 0.55);
+  transition: bottom 0.3s var(--ease);
+}
+body:has(.cart-bar) .menu-fab,
+body:has(.live-bar) .menu-fab {
+  bottom: calc(90px + var(--safe-b));
+}
+body:has(.cart-bar):has(.live-bar) .menu-fab {
+  bottom: calc(166px + var(--safe-b));
+}
+.menu-list section .dish:first-of-type {
+  padding-top: 8px;
+}
+.place-legal {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin: 0 calc(var(--gutter) * -1);
+  padding: 22px var(--gutter) 34px;
+  background: var(--mist);
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.place-legal p {
+  display: flex;
+  gap: 9px;
+}
+.place-legal svg {
+  flex: none;
+}
+.place-legal .link {
+  padding: 4px 0;
+}
+.jump-row {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 0;
+  font-size: 17px;
+}
+.jump-row + .jump-row {
+  border-top: 1px solid var(--line);
+}
+.jump-row b {
+  color: var(--ink-3);
+  font-weight: 560;
+}
+/* an offer, on its own line */
+.voucher {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 0;
+}
+.voucher + .voucher {
+  border-top: 1px solid var(--line);
+}
+.voucher > div {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.voucher b {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.voucher span {
+  color: var(--ink-2);
+  font-size: 14.5px;
+}
+.voucher .btn span {
+  color: inherit;
+}
+.voucher code {
+  margin-top: 6px;
+  padding: 5px 9px;
+  border: 1.4px dashed var(--flame);
+  border-radius: 8px;
+  color: var(--flame-deep);
+  font: 740 13px/1 var(--font);
+  letter-spacing: 0.05em;
+}
+.voucher.off b,
+.voucher.off code {
+  color: var(--ink-2);
+  border-color: var(--ink-3);
+}
+/* hours */
+.info {
+  display: grid;
+  gap: 10px;
+}
+.info dl {
+  display: grid;
+  gap: 9px;
+}
+.info dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--ink-2);
+}
+.info dl .on {
+  color: var(--ink);
+  font-weight: 700;
+}
+/* reviews */
+.review-top {
+  display: grid;
+  grid-template-columns: 116px 1fr;
+  align-items: center;
+  gap: 22px;
+  margin-bottom: 18px;
+}
+.review-top > div {
+  display: grid;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.review-top strong {
+  color: var(--ink);
+  font-size: 54px;
+  font-weight: 830;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+}
+.review-top ol {
+  display: grid;
+  gap: 5px;
+}
+.review-top li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.review-top li i {
+  position: relative;
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--mist);
+  overflow: hidden;
+}
+.review-top li i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: var(--leaf);
+  transform: scaleX(var(--part));
+  transform-origin: left;
+}
+.review {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.review header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 5px;
+}
+.review header small {
+  margin-left: auto;
+}
+.review .muted {
+  font-size: 14px;
+}
+.review blockquote {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--mist);
+  font-size: 15px;
+}
+@media (min-width: 760px) {
+  .page.place {
+    max-width: 1000px;
+  }
+  .place-cover {
+    height: 380px;
+    border-radius: 0 0 30px 30px;
+    overflow: hidden;
+  }
+  .place-cover-photo img {
+    object-position: 50% 62%;
+  }
+  .place-sheet {
+    margin: -64px 40px 0;
+    padding: 28px 34px 12px;
+    border-radius: 28px;
+  }
+  .place-facts {
+    grid-auto-flow: column;
+    justify-content: start;
+    gap: 26px;
+  }
+  .menu-bar,
+  .menu-list {
+    padding-left: 74px;
+    padding-right: 74px;
+  }
+  .menu-chips {
+    margin: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .menu-fab {
+    right: max(24px, calc(50vw - 480px));
+  }
+  .menu-list section + section,
+  .place-legal {
+    margin: 0 -74px;
+    padding-left: 74px;
+    padding-right: 74px;
+  }
+}

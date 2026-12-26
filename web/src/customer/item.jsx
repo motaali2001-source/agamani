@@ -1,37 +1,42 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Share2 } from "lucide-react";
+import { tallPhoto } from "../../../lib/core/photos.js";
 import { inr } from "../../../lib/core/util.js";
-import { Button, Diet, Photo, Sheet, Stepper, cx } from "../shared/ui.jsx";
+import { share } from "../shared/device.js";
+import { Button, Diet, IconButton, Photo, Sheet, Stepper, cx, useSay } from "../shared/ui.jsx";
+import { flyToCart } from "./fly.js";
+import { Marks, Price } from "./dish-bits.jsx";
 import { useStore } from "./store.jsx";
+import "./item.css";
 
 export const needsChoice = item => item.sizes.length > 0 || item.groups.length > 0;
-const words = g =>
-  g.min === g.max
-    ? `Choose ${g.min === 1 ? "one" : g.min}`
-    : g.min
-      ? `Choose ${g.min} to ${g.max}`
-      : g.max >= g.options.length
-        ? "Choose any"
-        : `Choose up to ${g.max}`;
+const ruleOf = g => {
+  if (g.min === g.max) return `Choose ${g.min === 1 ? "one" : g.min}`;
+  if (g.min) return `Choose ${g.min} to ${g.max}`;
+  return g.max >= g.options.length ? "Add any you like" : `Choose up to ${g.max}`;
+};
+/** Required single choices start on their first option, as long as it costs nothing extra. */
+const firstPicks = item =>
+  new Set(
+    item.groups
+      .filter(g => g.min === 1 && g.max === 1 && !g.options[0].price && !g.options[0].off)
+      .map(g => g.options[0].id)
+  );
 
 /** One dish: its photo, sizes, extras and a note for the kitchen. */
 export function ItemSheet({ item, place, open, onClose }) {
-  const { addLine } = useStore(),
+  const { addLine, host } = useStore(),
+    say = useSay(),
     [size, setSize] = useState(""),
     [picked, setPicked] = useState(new Set()),
     [qty, setQty] = useState(1),
     [note, setNote] = useState(""),
-    [tried, setTried] = useState(false);
+    [tried, setTried] = useState(false),
+    foot = useRef(null);
   useEffect(() => {
     if (!open) return;
     setSize(item.sizes[0]?.id || "");
-    // Required single choices start on their first option, as long as it costs nothing extra.
-    setPicked(
-      new Set(
-        item.groups
-          .filter(g => g.min === 1 && g.max === 1 && !g.options[0].price && !g.options[0].off)
-          .map(g => g.options[0].id)
-      )
-    );
+    setPicked(firstPicks(item));
     setQty(1);
     setNote("");
     setTried(false);
@@ -59,7 +64,7 @@ export function ItemSheet({ item, place, open, onClose }) {
       document.getElementById(`g-${missing.id}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
-    const line = {
+    const added = await addLine(place, {
       id: item.id,
       name: item.name,
       diet: item.diet,
@@ -70,8 +75,18 @@ export function ItemSheet({ item, place, open, onClose }) {
       extras: [...picked],
       note: note.trim().slice(0, 120),
       about: [chosenSize?.name, ...extras.map(e => e.name)].filter(Boolean).join(", ")
-    };
-    if (await addLine(place, line)) onClose();
+    });
+    if (!added) return;
+    flyToCart(foot.current);
+    onClose();
+  };
+  const pass = async () => {
+    const r = await share({
+      title: item.name,
+      text: `${item.name} from ${place.name} on Agamani`,
+      url: `${location.origin}/r/${place.slug}?d=${item.id}`
+    }).catch(() => "");
+    if (r === "copied") say.toast("Link copied");
   };
   const ready = item.on && place.open;
   return (
@@ -80,12 +95,12 @@ export function ItemSheet({ item, place, open, onClose }) {
       onClose={onClose}
       className="item-sheet"
       foot={
-        <div className="item-foot">
+        <div className="item-foot" ref={foot}>
           {ready ? (
             <>
               <Stepper value={qty} onChange={setQty} min={1} label={item.name} />
               <Button onClick={add} wide>
-                Add {inr(unit * qty)}
+                Add{host ? " to cart" : ` ${inr(unit * qty)}`}
               </Button>
             </>
           ) : (
@@ -96,29 +111,34 @@ export function ItemSheet({ item, place, open, onClose }) {
         </div>
       }
     >
-      {item.photo && <Photo src={item.photo} alt={item.name} className="item-photo" eager />}
-      <div className="item-head">
-        <Diet kind={item.diet} />
-        <h2>{item.name}</h2>
-        <b>{inr(chosenSize ? chosenSize.price : item.price)}</b>
+      <div className={cx("item-top", !item.photo && "bare")}>
+        {item.photo && <Photo src={tallPhoto(item.photo)} alt={item.name} className="item-photo" eager />}
+        <IconButton icon={Share2} size={20} label={`Share ${item.name}`} onClick={pass} />
       </div>
-      {item.descr && <p className="muted">{item.descr}</p>}
-      {item.serves > 0 && <p className="muted">Serves {item.serves}</p>}
+      <div className="item-head">
+        <Marks item={item} />
+        <h2>{item.name}</h2>
+        <b>
+          <Price value={chosenSize ? chosenSize.price : item.price} />
+        </b>
+        {item.descr && <p>{item.descr}</p>}
+        {item.serves > 0 && <p>Serves {item.serves}</p>}
+      </div>
       {item.sizes.length > 0 && (
-        <fieldset className="options">
-          <legend>
-            Size<small>Choose one</small>
-          </legend>
+        <fieldset className="options sizes">
+          <legend>Size</legend>
           {item.sizes.map(s => (
             <label key={s.id}>
-              <span>{s.name}</span>
-              <b>{inr(s.price)}</b>
               <input
                 type="radio"
                 name={`size-${item.id}`}
                 checked={size === s.id}
                 onChange={() => setSize(s.id)}
               />
+              <span>{s.name}</span>
+              <b>
+                <Price value={s.price} />
+              </b>
             </label>
           ))}
         </fieldset>
@@ -131,13 +151,13 @@ export function ItemSheet({ item, place, open, onClose }) {
         >
           <legend>
             {g.name}
-            <small>{words(g)}</small>
+            <small>{ruleOf(g)}</small>
           </legend>
           {g.options.map(o => (
             <label key={o.id} className={o.off ? "off" : ""}>
               <Diet kind={o.diet || "veg"} />
               <span>{o.name}</span>
-              {o.off ? <small>Sold out</small> : o.price ? <b>+{inr(o.price)}</b> : null}
+              {o.off ? <small>Sold out</small> : o.price > 0 && !host && <b>+{inr(o.price)}</b>}
               <input
                 type={g.max === 1 ? "radio" : "checkbox"}
                 name={`g-${item.id}-${g.id}`}
@@ -151,13 +171,13 @@ export function ItemSheet({ item, place, open, onClose }) {
         </fieldset>
       ))}
       <label className="item-note">
-        <span>Anything the kitchen should know?</span>
+        <span>Add a cooking request</span>
         <textarea
           rows={2}
           maxLength={120}
           value={note}
           onChange={e => setNote(e.target.value)}
-          placeholder="Less oil, no green chilli"
+          placeholder="Less spicy, no onion"
         />
       </label>
     </Sheet>

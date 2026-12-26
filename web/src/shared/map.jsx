@@ -348,7 +348,7 @@ export function LiveMap({
   };
 
   return (
-    <div className={`map ${mode} ${className}`} role="region" aria-label={label}>
+    <div className={`map is-${mode} ${className}`} role="region" aria-label={label}>
       <div ref={box} className="map-box" />
       {mode === "wait" && <MapLoading />}
       {onPick && (

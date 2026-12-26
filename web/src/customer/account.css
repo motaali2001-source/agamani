@@ -1,0 +1,186 @@
+html:has(.account) {
+  background: var(--mist);
+}
+.account {
+  display: grid;
+  gap: 12px;
+  min-height: 100dvh;
+  padding: calc(14px + var(--safe-t)) 12px 24px;
+  align-content: start;
+  background: var(--mist);
+}
+.me {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 15px;
+  padding: 18px;
+  border-radius: 22px;
+  background: #fff;
+  text-align: left;
+}
+.me > span:nth-child(2) {
+  display: grid;
+  gap: 1px;
+}
+.me b {
+  font-size: 23px;
+  font-weight: 780;
+  letter-spacing: -0.025em;
+}
+.me em {
+  display: flex;
+  align-items: center;
+  margin-top: 5px;
+  color: var(--flame);
+  font-size: 14.5px;
+  font-style: normal;
+  font-weight: 640;
+}
+.me-face {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: #e6ecfb;
+  color: #2b55b8;
+  font-size: 31px;
+  font-weight: 640;
+}
+.gold {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 13px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: linear-gradient(100deg, #17161b, #2e2822);
+  color: #fff;
+}
+.gold > svg {
+  color: var(--brass);
+}
+.gold > span {
+  display: grid;
+}
+.gold b {
+  color: var(--brass-light);
+  font-size: 17px;
+  font-weight: 740;
+}
+.gold small {
+  color: #cdc6b6;
+}
+.gold em {
+  display: flex;
+  align-items: center;
+  color: var(--brass-light);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 660;
+}
+.quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.quick a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 20px;
+  background: #fff;
+}
+.quick svg {
+  flex: none;
+  color: var(--ink-2);
+}
+.quick span {
+  display: grid;
+}
+.quick b {
+  font-weight: 700;
+}
+.group {
+  padding: 18px 16px 6px;
+  border-radius: 22px;
+  background: #fff;
+}
+.group h2 {
+  position: relative;
+  margin-bottom: 8px;
+  font-size: 18px;
+  font-weight: 760;
+  letter-spacing: -0.02em;
+}
+.group h2::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--flame);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  text-align: left;
+}
+.item > i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--mist);
+  color: var(--ink-2);
+}
+.item > span,
+.item .switch-row {
+  flex: 1;
+}
+.item > svg {
+  color: var(--ink-3);
+}
+.item + .item > :nth-child(2),
+.item + .item > :nth-child(n + 3) {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  border-top: 1px solid var(--line);
+}
+.item + .item > svg {
+  height: auto;
+  margin-left: -14px;
+  padding-left: 0;
+  box-sizing: content-box;
+}
+.item + .item > small {
+  margin-left: -14px;
+}
+.item.danger {
+  color: var(--chilli);
+}
+/* the smallest phones */
+@media (max-width: 359px) {
+  .me {
+    gap: 12px;
+    padding: 16px 14px;
+  }
+  .me b {
+    font-size: 19px;
+  }
+  .me-face {
+    width: 52px;
+    height: 52px;
+    font-size: 24px;
+  }
+}

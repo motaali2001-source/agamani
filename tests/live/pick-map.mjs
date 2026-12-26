@@ -26,7 +26,8 @@ function look(buf) {
     n++;
   }
   const m = s / n;
-  const hex = k => "#" + [k >> 8, (k >> 4) & 15, k & 15].map(x => (x * 17).toString(16).padStart(2, "0")).join("");
+  const hex = k =>
+    "#" + [k >> 8, (k >> 4) & 15, k & 15].map(x => (x * 17).toString(16).padStart(2, "0")).join("");
   const top = [...counts]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
@@ -39,14 +40,20 @@ function look(buf) {
   };
 }
 
-const flat = s => String(s || "").replace(/\s+/g, " ").trim();
+const flat = s =>
+  String(s || "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 for (const name of engines) {
   const t0 = Date.now();
   const browser =
     name === "webkit"
       ? await webkit.launch()
-      : await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--enable-unsafe-swiftshader"] });
+      : await chromium.launch({
+          executablePath: "/usr/bin/google-chrome",
+          args: ["--enable-unsafe-swiftshader"]
+        });
   const ctx = await browser.newContext({
     ...devices[name === "webkit" ? "iPhone 14" : "Pixel 7"],
     locale: "en-IN",
@@ -67,11 +74,13 @@ for (const name of engines) {
   page.on("requestfailed", r => bad.push(`failed ${r.url().slice(0, 90)} ${r.failure()?.errorText || ""}`));
   try {
     // A protected preview needs its share link opened first; it sets the access cookie.
-    if (process.env.SHARE) await page.goto(process.env.SHARE, { waitUntil: "domcontentloaded", timeout: 30000 });
+    if (process.env.SHARE)
+      await page.goto(process.env.SHARE, { waitUntil: "domcontentloaded", timeout: 30000 });
     const res = await page.goto(base + "/", { waitUntil: "domcontentloaded", timeout: 30000 });
     console.log(name, "page", res.status());
     const title = page.getByText("Where should it go?");
-    if (!(await title.isVisible().catch(() => false))) await page.locator("button.where").first().click({ timeout: 20000 });
+    if (!(await title.isVisible().catch(() => false)))
+      await page.locator("button.where").first().click({ timeout: 20000 });
     await page.waitForFunction(
       () => {
         const m = document.querySelector(".map.pick-map");
@@ -88,7 +97,10 @@ for (const name of engines) {
       const c = document.querySelector(".leaflet-gl-layer canvas");
       return c ? `canvas ${c.width}x${c.height}` : "none";
     });
-    const attr = await page.locator(".leaflet-control-attribution").innerText().catch(() => "none");
+    const attr = await page
+      .locator(".leaflet-control-attribution")
+      .innerText()
+      .catch(() => "none");
     console.log(name, "map ready in", t1 - t0, "ms | class:", mode, "| gl:", gl);
     console.log(name, "attribution:", flat(attr));
     console.log(name, "map pixels:", JSON.stringify(look(await box.screenshot())));
@@ -102,17 +114,51 @@ for (const name of engines) {
     for (let i = 1; i <= 10; i++) await page.mouse.move(cx - 8 * i, cy - 6 * i);
     await page.mouse.up();
     await page.waitForTimeout(2500);
-    console.log(name, "after drag:", flat(await page.locator(".pick-place").innerText().catch(() => "")).slice(0, 120));
-    console.log(name, "check:", flat(await page.locator(".pick-check").innerText().catch(() => "none")));
+    console.log(
+      name,
+      "after drag:",
+      flat(
+        await page
+          .locator(".pick-place")
+          .innerText()
+          .catch(() => "")
+      ).slice(0, 120)
+    );
+    console.log(
+      name,
+      "check:",
+      flat(
+        await page
+          .locator(".pick-check")
+          .innerText()
+          .catch(() => "none")
+      )
+    );
     console.log(name, "class after drag:", await box.getAttribute("class"));
     console.log(name, "map pixels after drag:", JSON.stringify(look(await box.screenshot())));
     await page.screenshot({ path: `${name}-picker.png` });
   } catch (e) {
     console.log(name, "FAILED", e.message.split("\n")[0]);
     await page.screenshot({ path: `${name}-fail.png` }).catch(() => {});
-    console.log(name, "body:", flat(await page.locator("body").innerText().catch(() => "")).slice(0, 300));
+    console.log(
+      name,
+      "body:",
+      flat(
+        await page
+          .locator("body")
+          .innerText()
+          .catch(() => "")
+      ).slice(0, 300)
+    );
   }
-  console.log(name, "tiles:", JSON.stringify(hits), "| errors:", errors.length, errors.slice(0, 4).join(" || "));
+  console.log(
+    name,
+    "tiles:",
+    JSON.stringify(hits),
+    "| errors:",
+    errors.length,
+    errors.slice(0, 4).join(" || ")
+  );
   console.log(name, "bad requests:", bad.length, bad.slice(0, 5).join(" || "));
   await browser.close();
 }

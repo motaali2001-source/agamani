@@ -16,7 +16,7 @@ import {
 import { api, isDemo } from "../shared/api.js";
 import { useAction } from "../shared/hooks.js";
 import { Router, useRouter } from "../shared/router.jsx";
-import { Button, Failed, Field, Flower, Guard, Loader, Messages, Sheet, cx } from "../shared/ui.jsx";
+import { Button, Failed, Field, Guard, Loader, Logo, Messages, Sheet, cx } from "../shared/ui.jsx";
 import { AdminStore, useAdmin } from "./store.jsx";
 import { LivePage } from "./live.jsx";
 import { OrderSheet, OrdersPage } from "./orders.jsx";
@@ -54,7 +54,7 @@ function SignIn() {
           enter.run();
         }}
       >
-        <Flower size={54} />
+        <Logo size={54} />
         <h1>Owner panel</h1>
         <Field
           label="Password"
@@ -119,7 +119,7 @@ function Screens() {
       )}
       <nav className="side" aria-label="Sections">
         <p>
-          <Flower size={28} />
+          <Logo size={28} />
           Agamani
         </p>
         {PAGES.map(item)}

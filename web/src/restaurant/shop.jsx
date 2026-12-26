@@ -364,7 +364,6 @@ function HolidaySheet({ open, onClose }) {
   );
 }
 const CUISINES = [
-  "Bengali",
   "Biryani",
   "Chinese",
   "North Indian",
@@ -379,6 +378,7 @@ const CUISINES = [
   "Cakes",
   "Tea",
   "Seafood",
+  "Bengali",
   "Thali",
   "Fast food",
   "Healthy"

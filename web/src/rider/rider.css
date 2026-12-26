@@ -620,9 +620,6 @@ body:has(.rider-app) .toasts {
   font-size: 18.5px;
   margin-bottom: 6px;
 }
-.join .petal.lit {
-  fill: #fff;
-}
 .join ul {
   display: grid;
   gap: 20px;

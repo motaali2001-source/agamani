@@ -271,7 +271,7 @@ function ItemEditor({ value, cats, onClose, onSaved, onGone }) {
           value={v.name}
           onChange={e => set({ name: e.target.value })}
           maxLength={80}
-          placeholder="Kosha mangsho"
+          placeholder="Paneer butter masala"
         />
         <Segmented
           label="Kind"

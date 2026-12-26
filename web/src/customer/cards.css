@@ -1,0 +1,291 @@
+/* a restaurant in a list */
+.places {
+  display: grid;
+  gap: 20px;
+}
+.places-later {
+  margin: 34px 0 16px;
+}
+.place-card {
+  position: relative;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(20 22 32 / 0.07),
+    0 10px 26px -14px rgb(20 22 32 / 0.28);
+}
+.place-card > a {
+  display: block;
+}
+.place-photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9.8;
+  overflow: hidden;
+  background: #eceef2;
+}
+.place-rail {
+  display: flex;
+  height: 100%;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.place-rail::-webkit-scrollbar {
+  display: none;
+}
+.place-rail figure {
+  position: relative;
+  flex: 0 0 100%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.place-rail .photo {
+  height: 100%;
+}
+.place-rail figcaption {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  display: flex;
+  max-width: calc(100% - 74px);
+  padding: 5px 0;
+  border-radius: 9px;
+  background: rgb(20 22 32 / 0.72);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 560;
+}
+.place-rail figcaption span {
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place-rail figcaption b:not(:empty) {
+  padding: 0 10px;
+  border-left: 1px solid rgb(255 255 255 / 0.4);
+}
+.dots {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.55);
+  box-shadow: 0 0 3px rgb(0 0 0 / 0.3);
+  transition:
+    width 0.25s var(--ease),
+    background 0.25s;
+}
+.dots .on {
+  width: 16px;
+  background: #fff;
+}
+.place-shut {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  padding: 34px 16px 13px;
+  background: linear-gradient(transparent, rgb(12 10 8 / 0.86));
+  color: #fff;
+  font-weight: 700;
+}
+/* at night, when nothing is open, the food keeps its colour */
+.places:not(.asleep) .shut .place-rail,
+.place-tile.shut .photo,
+.again.shut .photo {
+  filter: grayscale(0.95) brightness(0.84);
+}
+.save {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  right: 6px;
+  color: #fff;
+}
+.save svg {
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.4));
+}
+.save.on {
+  color: var(--flame);
+}
+.save.on svg {
+  animation: pop-save 0.36s var(--ease);
+}
+@keyframes pop-save {
+  40% {
+    transform: scale(1.35);
+  }
+}
+.place-text {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 5px 10px;
+  padding: 13px 14px 14px;
+}
+.place-text h3 {
+  font-size: 21px;
+  font-weight: 760;
+  letter-spacing: -0.025em;
+}
+.place-text p {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+.place-text p > svg {
+  flex: none;
+  margin-right: 6px;
+  color: var(--leaf);
+}
+.place-text p > span + span {
+  margin-left: 9px;
+  padding-left: 9px;
+  border-left: 1px solid #cfd3dc;
+  line-height: 1.1;
+}
+.place-kind span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.place-text .place-offer {
+  margin-top: 6px;
+  padding-top: 11px;
+  border-top: 1px dashed #d4d8e0;
+}
+.place-offer > svg {
+  color: var(--offer) !important;
+}
+.place-offer b {
+  color: var(--ink);
+  font-weight: 740;
+}
+.place-offer span {
+  margin-left: 5px !important;
+  padding-left: 0 !important;
+  border: 0 !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* a small tile, three across on a phone */
+.place-tile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  width: calc((min(100vw, 560px) - var(--gutter) * 2 - 24px) / 3);
+  max-width: 156px;
+}
+.place-tile .place-photo {
+  aspect-ratio: 1 / 0.94;
+  border-radius: 16px;
+}
+.place-tile .place-photo .photo {
+  height: 100%;
+}
+.place-tile em {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  padding: 8px 9px 22px;
+  background: linear-gradient(rgb(12 10 8 / 0.78), transparent);
+  color: #fff;
+  font-size: clamp(13px, 3.9vw, 16px);
+  font-style: normal;
+  font-weight: 830;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.place-tile em small {
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.place-tile .rating {
+  position: relative;
+  justify-self: start;
+  margin: -14px 0 5px 7px;
+  box-shadow: 0 0 0 2.5px #fff;
+}
+.place-tile .rating.new {
+  box-shadow:
+    inset 0 0 0 1px var(--line),
+    0 0 0 2.5px #fff;
+}
+.place-tile > b {
+  font-size: 15px;
+  font-weight: 680;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.place-tile > small {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 1px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.place-tile .soon svg {
+  color: var(--leaf);
+}
+/* a restaurant over a few of its dishes */
+.place-dishes {
+  padding: 18px 0 20px;
+}
+.place-dishes + .place-dishes {
+  border-top: 1px solid var(--line);
+}
+.place-dishes-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.place-dishes-top > span:first-child {
+  display: grid;
+  gap: 3px;
+}
+.place-dishes-top b {
+  font-size: 18.5px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.place-dishes-top small {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.place-dishes-top svg {
+  color: var(--leaf);
+}
+.place-dishes-top .rating svg {
+  color: inherit;
+}
+@media (min-width: 760px) {
+  .places {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 26px;
+  }
+  .place-tile {
+    width: 156px;
+  }
+}

@@ -1,0 +1,13 @@
+.sign-top {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+  padding: 6px 0 20px;
+  color: var(--flame);
+}
+.sign-top h2 {
+  font-size: 26px;
+  color: var(--ink);
+  margin-top: 6px;
+}

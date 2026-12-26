@@ -4,7 +4,10 @@
 import { chromium } from "playwright-core";
 
 const base = process.argv[2];
-const browser = await chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({
+  executablePath: "/usr/bin/google-chrome",
+  args: ["--enable-unsafe-swiftshader"]
+});
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
 // Kitchens and robot riders keep real hours, so pin the phone clock to lunchtime in Panskura.
 await page.clock.setSystemTime(new Date("2026-12-27T13:00:00+05:30"));
@@ -13,7 +16,11 @@ page.on("pageerror", e => errors.push(e.message.slice(0, 140)));
 if (process.env.SHARE) await page.goto(process.env.SHARE, { waitUntil: "domcontentloaded" });
 await page.goto(base + "/admin", { waitUntil: "domcontentloaded" });
 await page.locator(".live-map .map").waitFor({ timeout: 25000 });
-await page.waitForFunction(() => !document.querySelector(".live-map .map")?.classList.contains("wait"), null, { timeout: 25000 });
+await page.waitForFunction(
+  () => !document.querySelector(".live-map .map")?.classList.contains("wait"),
+  null,
+  { timeout: 25000 }
+);
 console.log("map:", await page.locator(".live-map .map").getAttribute("class"));
 await page.locator("button.dock").click();
 await page.getByRole("button", { name: "Send a test order" }).click();
@@ -32,6 +39,16 @@ for (let i = 0; i < 12; i++) {
   last = now;
   await page.waitForTimeout(3000);
 }
-console.log("orders:", (await page.locator(".live-list").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 200));
+console.log(
+  "orders:",
+  (
+    await page
+      .locator(".live-list")
+      .innerText()
+      .catch(() => "")
+  )
+    .replace(/\s+/g, " ")
+    .slice(0, 200)
+);
 console.log("errors:", errors.length, errors.slice(0, 3).join(" || "));
 await browser.close();

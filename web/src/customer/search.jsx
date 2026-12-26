@@ -1,52 +1,39 @@
-import { useEffect, useRef, useState } from "react";
-import { Clock3, History, Mic, Search as Glass, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, Clock3, History, Mic, Star, X } from "lucide-react";
 import { api, query } from "../shared/api.js";
 import { buzz, useDebounced, useLoad, useStored } from "../shared/hooks.js";
-import { Link, useRouter } from "../shared/router.jsx";
-import {
-  Bones,
-  Chip,
-  Empty,
-  Failed,
-  IconButton,
-  Photo,
-  Rating,
-  Segmented,
-  TopBar,
-  cx,
-  useSay
-} from "../shared/ui.jsx";
-import { DishRow, PlaceCard } from "./cards.jsx";
+import { useRouter } from "../shared/router.jsx";
+import { Bones, Chip, Diet, Empty, Failed, IconButton, Photo, cx, useSay } from "../shared/ui.jsx";
+import { PlaceDishes, Places } from "./cards.jsx";
 import { useStore } from "./store.jsx";
+import "./search.css";
 
 const Speech = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
-/** Listens once in English, Bengali or Hindi, depending on the phone, and hands back the words. */
+/** Listens once, in the phone's own language when that is Hindi or Bengali and in Indian English otherwise. */
 function useVoice(onWords) {
   const [on, setOn] = useState(false),
     rec = useRef(null),
     say = useSay();
-  const start = lang => {
+  const start = () => {
     if (!Speech) return say.toast("This browser can't listen. Try Chrome.", { bad: true });
     const r = (rec.current = new Speech());
-    r.lang = lang || (/^(bn|hi)/.test(navigator.language) ? navigator.language : "en-IN");
+    r.lang = /^(bn|hi)/.test(navigator.language) ? navigator.language : "en-IN";
     r.interimResults = true;
-    r.maxAlternatives = 1;
     r.onresult = e =>
       onWords(
         [...e.results]
           .map(x => x[0].transcript)
           .join(" ")
-          .replace(/[.?।]/g, ""),
-        e.results[0].isFinal
+          .replace(/[.?।]/g, "")
       );
     r.onerror = e => {
-      if (!["aborted", "no-speech"].includes(e.error))
-        say.toast(
-          e.error === "not-allowed"
-            ? "Allow the microphone to search by voice."
-            : "That wasn't heard. Please try again.",
-          { bad: true }
-        );
+      if (["aborted", "no-speech"].includes(e.error)) return;
+      say.toast(
+        e.error === "not-allowed"
+          ? "Allow the microphone to search by voice."
+          : "That wasn't heard. Please try again.",
+        { bad: true }
+      );
     };
     r.onend = () => setOn(false);
     r.start();
@@ -56,186 +43,187 @@ function useVoice(onWords) {
   useEffect(() => () => rec.current?.abort(), []);
   return { on, start, stop: () => rec.current?.stop() };
 }
+
+/** Matching dishes under the restaurant that makes them, in the order the server ranked them. */
+function byPlace(data) {
+  const cards = new Map(data.places.map(c => [c.id, c])),
+    groups = new Map();
+  for (const { item, rest } of data.dishes) {
+    if (!cards.has(rest.id)) continue;
+    if (!groups.has(rest.id)) groups.set(rest.id, { card: cards.get(rest.id), items: [] });
+    groups.get(rest.id).items.push(item);
+  }
+  return [...groups.values()];
+}
+
 export function SearchPage() {
-  const { query: at } = useRouter(),
+  const { query: at, back } = useRouter(),
     { spot, veg, boot } = useStore(),
     [q, setQ] = useState(at.q || ""),
     [tab, setTab] = useState("dishes"),
+    [f, setF] = useState({ fast: false, rated: false, veg: false }),
     [recent, setRecent] = useStored("ag-recent", []),
     box = useRef(null),
-    term = useDebounced(q.trim(), 200);
-  const voice = useVoice(words => setQ(words));
+    term = useDebounced(q.trim(), 200),
+    voice = useVoice(setQ);
   useEffect(() => {
     if (at.voice) voice.start();
     else if (!at.q) box.current?.focus();
   }, []);
   const ask =
       term.length > 1
-        ? `/search${query({ q: term, lat: spot.lat.toFixed(4), lng: spot.lng.toFixed(4), veg })}`
+        ? `/search${query({ q: term, lat: spot.lat.toFixed(4), lng: spot.lng.toFixed(4), veg: veg || f.veg })}`
         : null,
     { data, error, refresh } = useLoad(ask, () => api.get(ask));
   const keep = () =>
     term.length > 2 &&
-    setRecent(r => [term, ...r.filter(x => x.toLowerCase() !== term.toLowerCase())].slice(0, 6));
-  const empty = data && !data.places.length && !data.dishes.length,
-    show =
-      data &&
-      (tab === "dishes" && !data.dishes.length
-        ? "places"
-        : tab === "places" && !data.places.length
-          ? "dishes"
-          : tab);
+    setRecent(r => [term, ...r.filter(x => x.toLowerCase() !== term.toLowerCase())].slice(0, 8));
+  const fits = c => (!f.fast || c.eta.hi <= 30) && (!f.rated || c.rating >= 4),
+    groups = useMemo(() => (data ? byPlace(data) : []), [data]).filter(g => fits(g.card)),
+    places = (data?.places || []).filter(fits),
+    shown = tab === "dishes" && !groups.length && places.length ? "places" : tab,
+    none = data && !places.length && !groups.length;
   return (
     <main className="page search" onClickCapture={keep}>
-      <TopBar title="Search" line={false} />
-      <form
-        className={cx("seek plain sticky", voice.on && "hear")}
-        role="search"
-        onSubmit={e => {
-          e.preventDefault();
-          keep();
-          box.current.blur();
-        }}
-      >
-        <Glass size={20} aria-hidden />
-        <input
-          ref={box}
-          type="search"
-          value={q}
-          onChange={e => setQ(e.target.value)}
-          placeholder={voice.on ? "Listening" : "Dish, kitchen or cuisine"}
-          aria-label="Search dishes and restaurants"
-          enterKeyHint="search"
-        />
-        {q ? (
-          <IconButton
-            icon={X}
-            label="Clear"
-            onClick={() => {
-              setQ("");
-              box.current.focus();
-            }}
+      <header className="search-top">
+        <form
+          className={cx("seek", voice.on && "hear")}
+          role="search"
+          onSubmit={e => {
+            e.preventDefault();
+            keep();
+            box.current.blur();
+          }}
+        >
+          <IconButton icon={ChevronLeft} label="Back" size={26} onClick={() => back()} />
+          <input
+            ref={box}
+            type="search"
+            value={q}
+            onChange={e => setQ(e.target.value)}
+            placeholder={voice.on ? "Listening" : "Restaurant or dish"}
+            aria-label="Search dishes and restaurants"
+            enterKeyHint="search"
           />
-        ) : (
-          <IconButton
-            icon={Mic}
-            label={voice.on ? "Stop listening" : "Search by voice"}
-            onClick={() => (voice.on ? voice.stop() : voice.start())}
-          />
+          {q ? (
+            <IconButton
+              icon={X}
+              label="Clear"
+              onClick={() => {
+                setQ("");
+                box.current.focus();
+              }}
+            />
+          ) : (
+            <IconButton
+              icon={Mic}
+              label={voice.on ? "Stop listening" : "Search by voice"}
+              onClick={() => (voice.on ? voice.stop() : voice.start())}
+            />
+          )}
+        </form>
+        {ask && (
+          <>
+            <div className="search-tabs" role="tablist">
+              {[
+                ["dishes", "Dishes"],
+                ["places", "Restaurants"]
+              ].map(([k, t]) => (
+                <button
+                  type="button"
+                  role="tab"
+                  key={k}
+                  aria-selected={shown === k}
+                  onClick={() => setTab(k)}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+            <div className="search-chips rail">
+              <Chip icon={Clock3} on={f.fast} onClick={() => setF({ ...f, fast: !f.fast })}>
+                Under 30 mins
+              </Chip>
+              <Chip icon={Star} on={f.rated} onClick={() => setF({ ...f, rated: !f.rated })}>
+                Rating 4.0+
+              </Chip>
+              {!veg && (
+                <Chip on={f.veg} onClick={() => setF({ ...f, veg: !f.veg })}>
+                  <Diet kind="veg" />
+                  Pure Veg
+                </Chip>
+              )}
+            </div>
+          </>
         )}
-      </form>
+      </header>
       {voice.on && (
         <div className="hearing" role="status">
           <i />
           <i />
           <i />
           <i />
-          <span>Say a dish, in English, বাংলা or हिन्दी</span>
-          <div className="wrap">
-            {[
-              ["en-IN", "English"],
-              ["bn-IN", "বাংলা"],
-              ["hi-IN", "हिन्दी"]
-            ].map(([l, t]) => (
-              <Chip
-                key={l}
-                onClick={() => {
-                  voice.stop();
-                  setTimeout(() => voice.start(l), 250);
-                }}
-              >
-                {t}
-              </Chip>
-            ))}
-          </div>
+          <span>Say a dish or a restaurant</span>
         </div>
       )}
       {!ask ? (
-        <div className="pad">
-          {recent.length > 0 && (
-            <>
-              <h2 className="sub">Recent</h2>
-              <div className="wrap">
-                {recent.map(r => (
-                  <Chip key={r} icon={History} onClick={() => setQ(r)}>
-                    {r}
-                  </Chip>
-                ))}
-              </div>
-            </>
-          )}
-          <h2 className="sub">People order these a lot</h2>
-          <div className="crave-grid">
-            {boot.cravings.slice(0, 12).map(c => (
-              <button type="button" key={c.name} onClick={() => setQ(c.name)}>
-                <Photo src={c.photo} />
-                <span>{c.name}</span>
-              </button>
-            ))}
-          </div>
-        </div>
+        <Start recent={recent} onClear={() => setRecent([])} foods={boot.cravings} onPick={setQ} />
       ) : error && !data ? (
         <Failed error={error} retry={refresh} />
       ) : !data ? (
         <div className="pad">
           <Bones kind="line" count={6} />
         </div>
-      ) : empty ? (
+      ) : none ? (
         <Empty
           title={`Nothing found for "${term}"`}
           text={
-            veg
-              ? "Veg only is on. Turn it off to see more, or try another word."
+            veg || f.veg || f.fast || f.rated
+              ? "Take a filter off to see more, or try another word."
               : "Check the spelling or try a simpler word, such as roll or rice."
           }
         />
       ) : (
         <div className="pad">
-          <Segmented
-            label="Show"
-            value={show}
-            onChange={setTab}
-            options={[
-              ["dishes", `Dishes ${data.dishes.length}`],
-              ["places", `Restaurants ${data.places.length}`]
-            ]}
-          />
-          {show === "dishes" ? (
-            data.dishes.map(d => {
-              const place = {
-                id: d.rest.id,
-                slug: d.rest.slug,
-                name: d.rest.name,
-                open: d.open,
-                reason: d.reason
-              };
-              return (
-                <DishRow
-                  key={d.item.id}
-                  item={d.item}
-                  place={place}
-                  from={
-                    <Link className="from" to={`/r/${d.rest.slug}?d=${d.item.id}`}>
-                      <b>{d.rest.name}</b>
-                      <Rating value={d.rating} />
-                      <span>
-                        <Clock3 size={13} aria-hidden />
-                        {d.open ? d.eta.text : d.reason}
-                      </span>
-                    </Link>
-                  }
-                />
-              );
-            })
+          {shown === "dishes" ? (
+            groups.map(g => <PlaceDishes key={g.card.id} card={g.card} items={g.items} />)
           ) : (
-            <div className="places">
-              {data.places.map(c => (
-                <PlaceCard key={c.id} card={c} />
-              ))}
-            </div>
+            <Places cards={places} />
           )}
         </div>
       )}
     </main>
   );
 }
+
+/** Before anything is typed: what was looked for last time, and food to tap. */
+const Start = ({ recent, onClear, foods, onPick }) => (
+  <div className="pad">
+    {recent.length > 0 && (
+      <section className="recent">
+        <div>
+          <h2 className="caps">Your recent searches</h2>
+          <button type="button" className="link" onClick={onClear}>
+            Clear
+          </button>
+        </div>
+        <div className="wrap">
+          {recent.map(r => (
+            <Chip key={r} icon={History} onClick={() => onPick(r)}>
+              {r}
+            </Chip>
+          ))}
+        </div>
+      </section>
+    )}
+    <h2 className="caps">What's on your mind?</h2>
+    <div className="mind">
+      {foods.map(c => (
+        <button type="button" key={c.name} onClick={() => onPick(c.name)}>
+          <Photo src={c.photo} />
+          <span>{c.name}</span>
+        </button>
+      ))}
+    </div>
+  </div>
+);

@@ -400,7 +400,7 @@ export function AddressSheet({ value, onClose, onSaved }) {
           onChange={set("landmark")}
           maxLength={120}
           placeholder="Opposite the high school"
-          note="Helps the rider find you faster"
+          note="Helps your delivery partner find you faster"
         />
         <div className="wrap" role="group" aria-label="Save as">
           {["Home", "Work", "Other"].map(l => (
@@ -476,7 +476,7 @@ function PinPicker({ center, zoom = 17, onMove, finding = false }) {
     <div className="pick-frame">
       <Suspense
         fallback={
-          <div className="map wait pick-map">
+          <div className="map is-wait pick-map">
             <Waiting />
           </div>
         }

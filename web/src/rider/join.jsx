@@ -4,7 +4,7 @@ import { api } from "../shared/api.js";
 import { useAction } from "../shared/hooks.js";
 import { wakeSound } from "../shared/device.js";
 import { PartnerSignIn } from "../shared/partner.jsx";
-import { Button, Chip, Field, Flower, Sheet } from "../shared/ui.jsx";
+import { Button, Chip, Field, Sheet, Wordmark } from "../shared/ui.jsx";
 
 const VEHICLES = ["Bicycle", "Electric scooter", "Scooter", "Motorcycle"];
 export function Join({ onDone }) {
@@ -39,7 +39,7 @@ export function Join({ onDone }) {
   return (
     <main className="join">
       <section>
-        <Flower size={58} />
+        <Wordmark height={34} />
         <h1>Ride for Agamani</h1>
         <p>Short trips in your own town. Keep every tip.</p>
         <Button wide onClick={() => setSheet("apply")}>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  BellRing,
   Bike,
   Clock3,
   MessageCircle,
@@ -22,8 +23,8 @@ import {
   Diet,
   Empty,
   Field,
-  Flower,
   IconButton,
+  Logo,
   Segmented,
   Sheet,
   Switch,
@@ -125,7 +126,7 @@ function OpenBar() {
   return (
     <>
       <div className={cx("open-bar", open && "on")}>
-        <Flower size={34} lit={open ? 6 : 0} />
+        <Logo size={34} tone={open ? "leaf" : "off"} />
         <span>
           <b>{open ? "Open for orders" : "Not taking orders"}</b>
           <small>
@@ -222,7 +223,7 @@ function Incoming({ o, more, now, prep }) {
   return (
     <div className="incoming" role="alertdialog" aria-label={`New order ${o.code}`}>
       <div className="incoming-top">
-        <Flower size={56} lit={6} now={0} />
+        <BellRing size={46} aria-hidden />
         <div>
           <h1>New order</h1>
           <p>

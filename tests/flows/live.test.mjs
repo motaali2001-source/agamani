@@ -99,6 +99,9 @@ test("a real kitchen, a real rider and a first order on the live server", async 
   await customer.shot("cart");
   await customer.page.locator(".checkout-pay .btn:not([disabled])").click();
   await customer.page.waitForURL(/\/order\//);
+  await customer.page.goto(`${site.base}/orders`); // while the kitchen hasn't answered yet
+  await customer.page.getByRole("button", { name: "Track order" }).click();
+  await customer.page.waitForURL(/\/order\//);
 
   // The rider goes on duty; the kitchen's phone rings and it accepts.
   const rider = await open("/rider", "rider");
@@ -108,10 +111,7 @@ test("a real kitchen, a real rider and a first order on the live server", async 
   await rider.page.getByText("Looking for orders").waitFor();
   for (let i = 0; i < 2; i++) await kitchen.page.getByRole("button", { name: "Five minutes less" }).click(); // soon, so a rider is looked for at once
   await kitchen.page.locator(".accept").click();
-  await customer.page
-    .getByText(/cooking/i)
-    .first()
-    .waitFor();
+  await customer.page.locator(".status").getByText("Your food is being cooked").waitFor();
 
   // The rider takes it, shows up, and needs the code from the kitchen's ticket.
   await rider.page.locator(".ask-acts .btn-main").click({ timeout: 60000 });
@@ -142,7 +142,7 @@ test("a real kitchen, a real rider and a first order on the live server", async 
   await rider.shot("earned");
 
   // The customer rates it, and the owner sees the order, the cash and what is due.
-  await customer.page.getByRole("radio", { name: "5 stars" }).first().click();
+  await customer.page.locator(".sheet").getByRole("radio", { name: "5 stars" }).first().click();
   await customer.page.getByRole("button", { name: "Send rating" }).click();
   await owner.page.locator(".tabs button", { hasText: "Orders" }).click();
   await owner.page.locator(".order-row", { hasText: "Ma Tara Kitchen" }).click();

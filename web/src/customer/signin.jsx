@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { api } from "../shared/api.js";
 import { useAction, useNow } from "../shared/hooks.js";
-import { Button, CodeInput, Field, Flower, Sheet } from "../shared/ui.jsx";
+import { Button, CodeInput, Field, Sheet, Wordmark } from "../shared/ui.jsx";
 import { useStore } from "./store.jsx";
+import "./signin.css";
 // Sign in with a one-time code, or with just an email while codes are switched off. New people add their name
 // (and number, if they came by email) once.
 
@@ -63,7 +64,7 @@ export function SignInSheet() {
   return (
     <Sheet open={open} onClose={() => endSignIn(false)} className="sign">
       <div className="sign-top">
-        <Flower size={46} />
+        <Wordmark height={32} />
         <h2>
           {step === "to"
             ? "Welcome to Agamani"
@@ -76,7 +77,7 @@ export function SignInSheet() {
             ? "Sign in to order and follow your food."
             : step === "code"
               ? `Sent to ${sent?.to}`
-              : "The rider will ask for you by this name."}
+              : "Your delivery partner will ask for you by this name."}
         </p>
       </div>
       {step === "to" && (
@@ -183,7 +184,7 @@ export function SignInSheet() {
               autoComplete="tel-national"
               value={me.phone}
               onChange={e => setMe(m => ({ ...m, phone: e.target.value }))}
-              note="So the rider can call you at the door"
+              note="So your delivery partner can call you at the door"
               error={save.error && save.error.code !== "bad_name" ? save.error.message : ""}
             />
           )}

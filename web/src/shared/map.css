@@ -24,7 +24,7 @@
 .map .leaflet-gl-layer canvas {
   outline: none;
 }
-.map.off {
+.map.is-off {
   background:
     #eef0f2 repeating-linear-gradient(0deg, transparent 0 39px, #e0e3e8 39px 40px),
     repeating-linear-gradient(90deg, transparent 0 39px, #e0e3e8 39px 40px);
@@ -124,7 +124,7 @@
   background: #fff;
   box-shadow: var(--lift);
 }
-.map.wait::after {
+.map.is-wait::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -173,7 +173,7 @@
   color: var(--ink-2);
   pointer-events: none;
 }
-.map.wait .map-target span {
+.map.is-wait .map-target span {
   animation: bob 1.1s ease-in-out infinite;
 }
 @keyframes bob {
@@ -183,7 +183,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .map-spin,
-  .map.wait .map-target span {
+  .map.is-wait .map-target span {
     animation: none;
   }
 }

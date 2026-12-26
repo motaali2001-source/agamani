@@ -134,7 +134,7 @@ export function OrderRow({ o, onClick }) {
     late = live && o.promise && now > o.promise;
   return (
     <button type="button" className="order-row" onClick={onClick}>
-      <Progress petals={petals(o)} />
+      <Progress step={petals(o)} />
       <span>
         <b>{o.rest.name}</b>
         <small>

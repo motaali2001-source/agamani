@@ -11,57 +11,69 @@ import {
   useState
 } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronLeft, ChevronRight, Minus, Plus, Star, X } from "lucide-react";
+import {
+  Bike,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CookingPot,
+  MapPinHouse,
+  Minus,
+  Plus,
+  ReceiptText,
+  ShoppingBag,
+  Star,
+  UtensilsCrossed,
+  X
+} from "lucide-react";
 import { inr, count } from "../../../lib/core/util.js";
 import { STEPS } from "../../../lib/core/flow.js";
 import { api } from "./api.js";
+import { endSplash } from "./device.js";
 import { buzz } from "./hooks.js";
 import { useBackCloses } from "./layers.js";
+import { LETTER, WORD } from "./mark.js";
 
 const cx = (...list) => list.filter(Boolean).join(" ");
 export { cx };
 
-/* ---------- the shiuli flower: brand mark, loader and order progress ---------- */
-const PETAL =
-  "M0-5.2C-5.4-9.6-6.6-17.4-2.4-23.4c1-1.4 2.2-1.5 2.9-.1.6 1.2 1.7 1 2.6-.2 5.2 5.6 4.4 14-3.1 18.5Z";
-export function Flower({ size = 32, lit = 6, now = -1, spin = false, label }) {
-  return (
-    <svg
-      className={cx("flower", spin && "spin")}
-      width={size}
-      height={size}
-      viewBox="-26 -26 52 52"
-      role={label ? "img" : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : true}
-    >
-      {Array.from({ length: 6 }, (_, i) => (
-        <path
-          key={i}
-          d={PETAL}
-          transform={`rotate(${i * 60})`}
-          className={cx("petal", i < lit && "lit", i === now && "now")}
-        />
-      ))}
-      <circle r="4.6" className="heart" />
+/* ---------- brand mark, spinner and order progress ---------- */
+/** The app's tile: a white letter on red. "tone" turns it dark, green or plain for the partner apps. */
+export const Logo = ({ size = 44, tone = "" }) => (
+  <span className={cx("logo", tone)} style={{ "--size": `${size}px` }} aria-hidden>
+    <svg viewBox={LETTER.box}>
+      <path d={LETTER.path} />
     </svg>
-  );
-}
-/** Six petals, one for each step from the order being placed to it being handed over. */
-export function Progress({ petals, big = false }) {
-  const step = STEPS[Math.max(0, petals - 1)];
+  </span>
+);
+/** The whole name, for headers and footers. */
+export const Wordmark = ({ height = 26 }) => (
+  <svg className="wordmark" viewBox={WORD.box} height={height} role="img" aria-label="Agamani">
+    <path d={WORD.path} />
+  </svg>
+);
+export const Spinner = ({ size = 22 }) => (
+  <span className="spinner" style={{ "--size": `${size}px` }} aria-hidden />
+);
+const STEP_ICONS = [ReceiptText, CookingPot, ShoppingBag, Bike, MapPinHouse, Check];
+/** How far an order is: a ring that fills in six steps, with the current step's picture inside. */
+export function Progress({ step, big = false }) {
+  const at = Math.min(6, Math.max(1, step)),
+    Icon = STEP_ICONS[at - 1];
   return (
-    <Flower
-      size={big ? 88 : 40}
-      lit={petals}
-      now={petals < 6 ? petals - 1 : -1}
-      label={`${step}, step ${petals} of 6`}
-    />
+    <span
+      className={cx("progress", big && "big", at === 6 && "done")}
+      style={{ "--part": at / 6 }}
+      role="img"
+      aria-label={`${STEPS[at - 1]}, step ${at} of 6`}
+    >
+      <Icon size={big ? 32 : 18} aria-hidden />
+    </span>
   );
 }
 export const Loader = ({ text = "" }) => (
   <div className="loader" role="status">
-    <Flower size={44} lit={0} spin />
+    <Spinner size={38} />
     <span className={text ? "" : "hush"}>{text || "Loading"}</span>
   </div>
 );
@@ -85,11 +97,7 @@ export function Button({
       aria-busy={busy || undefined}
       {...rest}
     >
-      {busy ? (
-        <Flower size={22} lit={0} spin />
-      ) : (
-        Icon && <Icon size={size === "small" ? 17 : 20} aria-hidden />
-      )}
+      {busy ? <Spinner /> : Icon && <Icon size={size === "small" ? 17 : 20} aria-hidden />}
       {children && <span>{children}</span>}
     </button>
   );
@@ -280,7 +288,7 @@ export function StarPicker({ value, onChange, label }) {
     </div>
   );
 }
-/** A photo that keeps its place while loading, then fades in. Falls back to the flower if it can't load. */
+/** A photo that keeps its place while loading, then fades in. A plain plate mark stands in if there is none. */
 export function Photo({ src, alt = "", eager = false, className, style }) {
   const [state, set] = useState(src ? "wait" : "none"),
     img = useRef(null);
@@ -302,7 +310,7 @@ export function Photo({ src, alt = "", eager = false, className, style }) {
           onError={() => set("none")}
         />
       ) : (
-        <Flower size={38} lit={0} />
+        <UtensilsCrossed size={26} aria-hidden />
       )}
     </span>
   );
@@ -521,7 +529,7 @@ export const Empty = ({ icon: Icon, photo, title, text, children }) => (
         <Icon size={30} aria-hidden />
       </span>
     ) : (
-      <Flower size={64} lit={6} />
+      <Logo size={60} />
     )}
     <h2>{title}</h2>
     {text && <p>{text}</p>}
@@ -630,7 +638,7 @@ export function Slide({ children, onDone, busy, disabled, tone = "" }) {
           }
         }}
       >
-        {busy || done ? <Flower size={26} lit={0} spin /> : <ChevronRight size={28} aria-hidden />}
+        {busy || done ? <Spinner size={24} /> : <ChevronRight size={28} aria-hidden />}
       </button>
     </div>
   );
@@ -674,6 +682,7 @@ export class Guard extends Component {
   }
   componentDidCatch(e, info) {
     console.error(e);
+    endSplash();
     api
       .post("/oops", {
         app: this.props.app,

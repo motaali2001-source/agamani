@@ -26,12 +26,13 @@ import {
   Button,
   Chip,
   CodeInput,
-  Flower,
   IconButton,
+  Logo,
   Photo,
   Progress,
   Sheet,
   Slide,
+  Spinner,
   cx,
   useSay
 } from "../shared/ui.jsx";
@@ -220,7 +221,7 @@ function Idle() {
   if (rider.status === "applied")
     return (
       <div className="idle">
-        <Flower size={54} lit={2} now={1} />
+        <Logo size={54} tone="leaf" />
         <h1>Your application is with us</h1>
         <p>We check every rider's papers. You'll be able to start as soon as it's approved.</p>
         {rider.note && <p className="note-box">{rider.note}</p>}
@@ -231,7 +232,7 @@ function Idle() {
       {live.online ? (
         <>
           <div className="looking">
-            <Flower size={42} lit={0} spin />
+            <Spinner size={38} />
             <div>
               <h1>Looking for orders</h1>
               <p>Wait near the restaurants. Keep this screen open.</p>
@@ -439,7 +440,7 @@ function Trip({ t, onDone }) {
   return (
     <div className="trip">
       <div className="trip-steps">
-        <Progress petals={{ to_shop: 2, at_shop: 3, to_door: 4, at_door: 5 }[t.stage]} />
+        <Progress step={{ to_shop: 2, at_shop: 3, to_door: 4, at_door: 5 }[t.stage]} />
         <span>
           <small>
             {
@@ -638,7 +639,7 @@ function Done({ d, onNext }) {
   }, []);
   return (
     <div className="idle finished">
-      <Flower size={76} />
+      <Progress step={6} big />
       <h1>{inr(d.pay)} earned</h1>
       <p>{d.cash ? `You're holding ${inr(d.cash)} from ${d.name}.` : `Delivered to ${d.name}.`}</p>
       <Button wide onClick={onNext}>
@@ -755,7 +756,7 @@ function QrSheet({ open, onClose, t }) {
             <p>Ask them to scan it with any UPI app. This closes by itself when the money arrives.</p>
           </>
         ) : (
-          <Flower size={48} lit={0} spin />
+          <Spinner size={40} />
         )}
       </div>
     </Sheet>

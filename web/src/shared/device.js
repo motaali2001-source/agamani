@@ -24,6 +24,15 @@ export function locate({ precise = true, timeout = 12000 } = {}) {
   });
 }
 
+/** Takes the opening screen away once there is something to look at behind it. */
+export function endSplash() {
+  const splash = document.getElementById("splash");
+  if (!splash || splash.className) return;
+  document.querySelector('meta[name="theme-color"]').content = "#ffffff";
+  splash.className = "over";
+  setTimeout(() => splash.remove(), 320);
+}
+
 /* ---------- notifications ---------- */
 const KEY = "ag-push";
 export const pushState = () =>
@@ -205,7 +214,7 @@ export async function payWith(p) {
       currency: "INR",
       name: p.name,
       prefill: p.prefill,
-      theme: { color: "#d63c0f" },
+      theme: { color: "#e1203a" },
       retry: { enabled: true },
       handler: x =>
         done({ order: x.razorpay_order_id, payment: x.razorpay_payment_id, signature: x.razorpay_signature }),

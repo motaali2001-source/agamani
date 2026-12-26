@@ -31,7 +31,7 @@ export default [
     }
   },
   { files: SERVER, languageOptions: { globals: globals.node } },
-  { files: ["tests/flows/*.mjs"], languageOptions: { globals: globals.browser } }, // some lines run inside the page
+  { files: ["tests/flows/*.mjs", "tests/live/*.mjs"], languageOptions: { globals: globals.browser } }, // some lines run inside the page
   {
     files: SCREENS,
     languageOptions: { globals: { ...globals.browser, ...globals.serviceworker } },

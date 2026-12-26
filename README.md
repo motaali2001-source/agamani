@@ -5,7 +5,7 @@ Food delivery for one town: a customer app, a restaurant app, a rider app and an
 | Address       | Who it is for                                                              |
 | ------------- | -------------------------------------------------------------------------- |
 | `/`           | Customers: browse, order, pay, follow the rider live, rate                 |
-| `/restaurant` | Kitchens: ringing orders, tickets, menu, stock, sales, payouts, offers     |
+| `/restaurant` | Restaurants: ringing orders, tickets, menu, stock, sales, payouts, offers  |
 | `/rider`      | Riders: offers, map, pickup code, delivery PIN, cash, earnings             |
 | `/admin`      | You: live map, orders, refunds, approvals, payouts, reports, every setting |
 
@@ -27,6 +27,8 @@ Each one installs on a phone from the browser menu ("Add to Home screen") with i
 6. **Add or approve real restaurants and riders.** Every restaurant needs a 14-digit FSSAI number.
 7. **Online payment** (optional): add the Razorpay keys, then create a webhook in Razorpay for `https://your-site/api/pay/hook` with the events `payment.captured` and `order.paid`, and put its secret in `RAZORPAY_WEBHOOK_SECRET`.
 8. Press **Go live** in Settings. The sample restaurants and every test order are removed.
+
+Until then the samples stay open at any hour, except two that keep shop hours to show what a closed restaurant looks like. When a new version changes the samples, a site still in preview gets the new ones by itself; any you renamed are left alone.
 
 Before the first real order, ask a chartered accountant about GST and an adviser about the FSSAI licence for a delivery platform. The tax rates are in Settings and are charged only once your GSTIN is filled in. The policy pages are a careful starting point, not legal advice.
 
@@ -51,6 +53,8 @@ lib/store    The data: one description of the tables, kept in Postgres or in mem
 lib/node     The outside world: web requests, email, SMS, notifications, photos, maps, Razorpay
 api          The single Vercel function
 web/src      The four apps, what they share, and the in-browser demo
+             customer has one file per screen, each with its own styles. Cards, dishes, filters and rows
+             are shared between screens; store.jsx holds the cart, the address and who is signed in
 tests        Unit tests, and browser tests that act like real people
 tools        Makes the icons and prepares the photos
 ```
@@ -72,6 +76,8 @@ tools        Makes the icons and prepares the photos
 - **Phone numbers aren't masked.** The customer and the rider see each other's number while the order is on its way, and not afterwards.
 - **Maps** use OpenStreetMap services that are free for light use: Photon suggests addresses as people type, Nominatim names the spot under a dropped pin (its rules allow one request a second and no search-as-you-type), and OpenStreetMap's own tiles stand in on phones that can't draw the street map. For busy days, set `PLACE_SEARCH_URL` to your own Photon, `GEOCODER_URL` to a paid search service, and change the routing address in `web/src/shared/map.jsx`.
 - **Size.** Menus are held in memory for a few seconds at a time, which suits a town with a few hundred restaurants.
+- **`npm audit`** warns about MapLibre 4, which draws the streets. The hole is in the credit line MapLibre can show; here that part is switched off (`attributionControl: false` in `gl-layer.js`) and the site only runs its own scripts, so it can't be reached. Moving to a newer MapLibre means testing the maps on real phones again.
+- **The name and icons** are drawn from `web/src/shared/mark.js`. After changing it, run `node tools/icons.mjs` and raise `KEPT` in `web/public/sw.js`, so phones fetch the new ones.
 - **Photos** are kept in the database until Vercel Blob is connected. Connect it once there are more than a few dozen.
 
 Photo credits are on `/credits`.

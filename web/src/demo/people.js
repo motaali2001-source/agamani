@@ -26,7 +26,7 @@ const NAMES =
   "Ananya Maity,Subrata Jana,Rimi Samanta,Arindam Bera,Moumita Das,Sourav Pal,Tanushree Manna,Bikash Dolai,Piyali Ghorai,Amit Sasmal,Rakhi Adak,Joydeep Maji,Shreya Kar,Debasish Pradhan".split(
     ","
   );
-const PLACES = ["Station Road", "Old Bazar", "Tamluk Road", "College Road", "Library Para", "Hospital More"];
+const PLACES = ["Station Road", "Old Bazar", "Tamluk Road", "College Road", "Library Road", "Hospital More"];
 const TAGS = {
   good: ["Tasty", "Hot and fresh", "Good portion", "Well packed", "Great value"],
   poor: ["Cold", "Too oily", "Small portion"]
@@ -71,7 +71,7 @@ export async function addPeople(db, now) {
     uid: ROBOT_CUSTOMER.id,
     label: "Home",
     line: "Practice house 7",
-    area: "Library Para, Panskura",
+    area: "Library Road, Panskura",
     landmark: "Beside the reading room",
     lat: 22.4021,
     lng: 87.7441,

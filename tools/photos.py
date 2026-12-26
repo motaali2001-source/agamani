@@ -1,9 +1,21 @@
 # Crops the collected photos to 720x540 (4:3) WebP and writes them to web/public/food.
-# Usage: python3 -I tools/photos.py SOURCE_DIR
-import sys, json, os
+# Usage: python3 -I tools/photos.py SOURCE_DIR [tall]     ("tall" makes only the tall ones)
+#        python3 -I tools/photos.py small                 (the round ones on the home screen, from the photos already here)
+import sys, os
 from PIL import Image
-S = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "public", "food")
+if sys.argv[1:] == ["small"]:
+    os.makedirs(os.path.join(OUT, "small"), exist_ok=True)
+    total = 0
+    for name in sorted(f for f in os.listdir(OUT) if f.endswith(".webp") and not f.startswith("hero-")):
+        im = Image.open(os.path.join(OUT, name)).convert("RGB")
+        w, h = im.size
+        f = os.path.join(OUT, "small", name)
+        im.crop(((w - h) // 2, 0, (w + h) // 2, h)).resize((264, 264), Image.LANCZOS).save(f, "WEBP", quality=76, method=6)
+        total += os.path.getsize(f)
+    print(total // 1024, "KB of small photos")
+    sys.exit()
+S = sys.argv[1]
 P = "mcp-remote-browser-blob-"
 U = {
  "veg-biryani": ("1798288050051-64x9zi-f2f87365", None), "chicken-biryani": ("1798288076305-bnn2w5-0dbac6b3", None),
@@ -39,7 +51,30 @@ U = {
  "egg-curry": ("1798288292318-67ka4c-f5c618f8", (80, 95, 940, 740)), "phuchka": ("1798288382816-ix3ks7-55d08d97", (60, 40, 900, 670)),
  "chingri-malai": ("1798288404031-qncq0v-8d1c4f02", (202, 170, 798, 617)),
 }
-os.makedirs(OUT, exist_ok=True)
+# Unsplash again, 1000x1150: the opening photo of the customer app and the top of a dish's panel. Listed in lib/core/photos.js too.
+TALL = {
+ "mutton-biryani": "1798315311478-k9emff-382a3d4e", "handi-biryani": "1798315351030-y21iy9-978e92df",
+ "chicken-biryani": "1798315351031-rlau11-46492512", "butter-chicken": "1798315351031-vwe9of-7719d27f",
+ "paneer-butter": "1798315351031-lgum78-3f117934", "paneer-tikka": "1798315351032-rynl9p-d323b78a",
+ "brass-thali": "1798315351032-nd8amu-bf2995fb", "masala-dosa": "1798315351032-k70gnz-9977a297",
+ "samosa": "1798315357473-nvdyrj-0bda1e4d", "steamed-momo": "1798315357474-irgdbo-f12b854f",
+ "cheese-pizza": "1798315357474-ogw1rw-9c75444f", "burger": "1798315357475-2pgg6n-842d3cab",
+ "chowmein": "1798315357475-5nttvr-b5621023", "chocolate-cake": "1798315357475-qiq0w1-0fa1de85",
+ "chicken-roll": "1798315357475-abi2vs-5ebb5bbe", "idli": "1798315371674-nhyymq-16957012",
+ "pav-bhaji": "1798315371675-xzq0rh-9f905153", "chilli-chicken": "1798315371675-18t7g2-f42dd0c8",
+ "sundae": "1798315371675-5k0qe8-3e021383", "gulab-jamun": "1798315371676-byig95-43949c6f",
+ "fried-chicken": "1798315371676-km3pt1-318413be",
+}
+os.makedirs(os.path.join(OUT, "tall"), exist_ok=True)
+size = 0
+for name, x in TALL.items():
+    im = Image.open(os.path.join(S, P + x + ".jpg")).convert("RGB")
+    w, h = im.size
+    f = os.path.join(OUT, "tall", name + ".webp")
+    im.crop((3, 3, w - 3, h - 3)).resize((960, 1104), Image.LANCZOS).save(f, "WEBP", quality=72, method=6)
+    size += os.path.getsize(f)
+print(len(TALL), "tall photos", size // 1024, "KB")
+if sys.argv[2:] == ["tall"]: sys.exit()
 W, H = 720, 540
 def fit(im, box):
     im = im.convert("RGB")
@@ -55,9 +90,7 @@ for name, (x, box) in U.items():
     f = os.path.join(OUT, name + ".webp")
     im.save(f, "WEBP", quality=74, method=6)
     total += os.path.getsize(f)
-HERO = {"hero-thali": ("1798288603589-1qgmpv-2c4bd0ed", None, 1464), "hero-thali-tall": ("1798288603589-1qgmpv-2c4bd0ed", (604, 0, 1420, 800), 816),
- "hero-biryani": ("1798288601693-k0whq0-3e0fadda", None, 1280), "hero-curry": ("1798288601693-szjkrm-ceee0007", None, 1280),
- "hero-paneer": ("1798288601693-2xlfv9-36bbc686", None, 1280), "hero-samosa": ("1798288601694-ajm4jn-fa318418", None, 1280)}
+HERO = {"hero-paneer": ("1798288601693-2xlfv9-36bbc686", None, 1280), "hero-samosa": ("1798288601694-ajm4jn-fa318418", None, 1280)}
 for name, (x, box, w) in HERO.items():
     im = Image.open(os.path.join(S, P + x + ".jpg")).convert("RGB")
     if box: im = im.crop(box)

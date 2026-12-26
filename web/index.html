@@ -6,35 +6,72 @@
     <title>Agamani: food delivery in Panskura</title>
     <meta
       name="description"
-      content="Order from kitchens near you in Panskura. Biryani, thali, rolls, momo and sweets, with live tracking from the stove to your door."
+      content="Order food online from restaurants near you in Panskura. Biryani, pizza, burgers, rolls, momo and more, with live tracking to your door."
     />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#e1203a" />
     <link rel="canonical" href="https://agamani.in/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Agamani" />
     <meta property="og:title" content="Agamani: food delivery in Panskura" />
     <meta
       property="og:description"
-      content="Kitchens near you, with live tracking from the stove to your door."
+      content="Food from restaurants near you, with live tracking to your door."
     />
     <meta property="og:image" content="https://agamani.in/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple.png" />
     <link rel="manifest" href="/customer.webmanifest" />
-    <link rel="preload" as="image" href="/food/hero-thali-tall.webp" media="(max-width: 759px)" />
-    <link rel="preload" as="image" href="/food/hero-thali.webp" media="(min-width: 760px)" />
+    <!-- the first banner's photo; a restaurant's page swaps in its own -->
+    <link rel="preload" as="image" href="/food/tall/mutton-biryani.webp" />
+    <style>
+      /* the red opening screen, until the app has something to show */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        display: grid;
+        place-items: center;
+        background: #e1203a;
+        transition: opacity 0.3s;
+        animation: splash-over 0.3s 12s forwards; /* goes by itself if something fails to load */
+      }
+      #splash.over {
+        opacity: 0;
+        pointer-events: none;
+      }
+      @keyframes splash-over {
+        to {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      #splash svg {
+        width: 196px;
+        fill: #fff;
+      }
+    </style>
   </head>
   <body>
     <div id="root">
       <!--start-->
       <main>
         <h1>Agamani</h1>
-        <p>Food delivery in Panskura, with live tracking from the stove to your door.</p>
+        <p>Food delivery in Panskura from restaurants near you, with live tracking to your door.</p>
       </main>
       <!--end-->
     </div>
-    <noscript>Agamani needs JavaScript to show menus and take orders.</noscript>
+    <div id="splash" aria-hidden="true">
+      <svg viewBox="%WORD_BOX%"><path d="%WORD_PATH%" /></svg>
+    </div>
+    <noscript>
+      <style>
+        #splash {
+          display: none;
+        }
+      </style>
+      Agamani needs JavaScript to show menus and take orders.
+    </noscript>
     <script type="module" src="/src/customer/main.jsx"></script>
   </body>
 </html>

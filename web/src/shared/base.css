@@ -1,4 +1,4 @@
-/* Agamani's shared look: white screens with the food up front, flame red for what you tap, dark ink for words.
+/* Agamani's shared look: white screens with the food up front, red for what you tap, dark ink for words.
    Type is the phone's own (San Francisco on iPhone, Roboto on Android), like every app people already use. */
 
 :root {
@@ -7,9 +7,9 @@
   --night-3: #1f2b52;
   --brass: #c9a25e;
   --brass-light: #ecd6a6;
-  --flame: #d63c0f;
-  --flame-deep: #b52f08;
-  --flame-pale: #fdeee8;
+  --flame: #e1203a;
+  --flame-deep: #bd1229;
+  --flame-pale: #ffeef0;
   --paper: #fff;
   --mist: #f4f5f7;
   --line: #e8e9ee;
@@ -23,8 +23,7 @@
   --yolk: #a66300;
   --yolk-pale: #fff4dc;
   --font:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans",
-    "Noto Sans Bengali", sans-serif;
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --round: 18px;
   --ease: cubic-bezier(0.22, 0.9, 0.28, 1);
   --lift: 0 1px 2px rgb(20 22 32 / 0.06), 0 10px 30px -12px rgb(20 22 32 / 0.2);
@@ -129,43 +128,47 @@ small {
   color: var(--ink-2);
 }
 
-/* the flower */
-.flower {
+/* the brand mark, the spinner, and how far an order is */
+.logo {
   display: block;
   flex: none;
-  overflow: visible;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 24%;
+  background: var(--flame);
+  color: #fff;
 }
-.petal {
-  fill: currentColor;
-  opacity: 0.18;
-  transition:
-    opacity 0.5s,
-    fill 0.5s;
-}
-.petal.lit {
-  fill: var(--flame);
-  opacity: 1;
-}
-.petal.now {
-  animation: breathe 1.6s ease-in-out infinite;
-}
-.flower .heart {
-  fill: var(--brass);
-}
-.flower.spin {
-  animation: turn 1.5s linear infinite;
-}
-.flower.spin .petal {
+.logo svg,
+.wordmark {
+  display: block;
   fill: currentColor;
 }
-.flower.spin .petal:nth-child(1) {
-  opacity: 1;
+.logo.ink {
+  background: var(--ink);
 }
-.flower.spin .petal:nth-child(2) {
-  opacity: 0.75;
+.logo.leaf {
+  background: var(--leaf);
 }
-.flower.spin .petal:nth-child(3) {
-  opacity: 0.5;
+.logo.off {
+  background: #c3c8d2;
+}
+.logo.light {
+  background: #fff;
+  color: var(--flame);
+}
+.spinner {
+  display: inline-block;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  border: calc(var(--size) / 9) solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.9;
+  animation: turn 0.7s linear infinite;
+}
+.loader .spinner {
+  color: var(--flame);
 }
 @keyframes turn {
   to {
@@ -177,7 +180,40 @@ small {
     opacity: 0.45;
   }
 }
-
+.progress {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  color: var(--leaf);
+}
+.progress::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--leaf) calc(var(--part) * 360deg), #e3e6ec 0);
+  mask: radial-gradient(farthest-side, #0000 calc(100% - 4px), #000 calc(100% - 3.5px));
+}
+.progress.big {
+  width: 76px;
+  height: 76px;
+}
+.progress.big::before {
+  mask: radial-gradient(farthest-side, #0000 calc(100% - 6px), #000 calc(100% - 5.5px));
+}
+.progress.done {
+  color: #fff;
+}
+.progress.done::before {
+  background: var(--leaf);
+  mask: none;
+}
+.progress svg {
+  position: relative;
+}
 /* buttons */
 .btn {
   display: inline-flex;
@@ -1059,7 +1095,7 @@ small {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .flower.spin {
+  .spinner {
     animation: none;
   }
 }

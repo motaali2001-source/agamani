@@ -1,36 +1,106 @@
 import { useEffect, useRef, useState } from "react";
-import { Bike, Clock3, Heart, Sparkles } from "lucide-react";
-import { inr, kmText } from "../../../lib/core/util.js";
-import { Diet, IconButton, Photo, Rating, Stepper, cx } from "../shared/ui.jsx";
-import { useRouter } from "../shared/router.jsx";
+import { BadgePercent, Bookmark, Clock3, Zap } from "lucide-react";
+import { kmText } from "../../../lib/core/util.js";
+import { Diet, IconButton, Photo, Rating, cx } from "../shared/ui.jsx";
+import { Link, useRouter } from "../shared/router.jsx";
+import { DishCard } from "./dishes.jsx";
+import { Price } from "./dish-bits.jsx";
 import { useStore } from "./store.jsx";
-import { ItemSheet, needsChoice } from "./item.jsx";
-// Restaurant cards and dish rows, used on every browsing screen.
+import "./cards.css";
+// Restaurants: as cards in a list, as small tiles in a row, and as a heading over a few of their dishes.
+
+const STEP = 12,
+  seen = new Map(); // how far each list had grown, for coming back to it
+/** Restaurants as cards: the open ones, then those that open later. A long list grows as it is scrolled. */
+export function Places({ cards, eager = 0 }) {
+  const { path } = useRouter(),
+    [most, setMost] = useState(() => seen.get(path) || STEP),
+    end = useRef(null),
+    more = most < cards.length,
+    open = cards.filter(c => c.open),
+    later = cards
+      .filter(c => !c.open)
+      .sort((a, b) => (a.opensAt || Infinity) - (b.opensAt || Infinity))
+      .slice(0, Math.max(0, most - open.length));
+  useEffect(() => {
+    seen.set(path, most);
+    if (!more) return undefined;
+    const watch = new IntersectionObserver(([e]) => e.isIntersecting && setMost(n => n + STEP), {
+      rootMargin: "1200px"
+    });
+    watch.observe(end.current);
+    return () => watch.disconnect();
+  }, [path, most, more]);
+  return (
+    <>
+      {open.length > 0 && (
+        <div className="places">
+          {open.slice(0, most).map((c, i) => (
+            <PlaceCard key={c.id} card={c} eager={i < eager} />
+          ))}
+        </div>
+      )}
+      {later.length > 0 && (
+        <>
+          {open.length > 0 && <h2 className="caps places-later">Opening later</h2>}
+          <div className={cx("places", !open.length && "asleep")}>
+            {later.map(c => (
+              <PlaceCard key={c.id} card={c} />
+            ))}
+          </div>
+        </>
+      )}
+      <i ref={end} />
+    </>
+  );
+}
 
 /** The tapped card's photo gets a name so it can grow into the restaurant's page. */
-export function openPlace(go, e, slug) {
-  const pic = e.currentTarget.querySelector(".place-photo");
-  if (pic) pic.style.viewTransitionName = "place-photo";
-  go(`/r/${slug}`);
+function useOpenPlace(card) {
+  const { go } = useRouter();
+  return e => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    const pic = e.currentTarget.querySelector(".place-photo");
+    if (pic) pic.style.viewTransitionName = "place-photo";
+    go(`/r/${card.slug}`);
+  };
 }
-export function PlaceCard({ card, eager = false }) {
-  const { go } = useRouter(),
-    { favs, toggleFav } = useStore(),
+/** "20% off up to ₹100 above ₹349" in two parts, the first in the capitals offers are written in: "20% OFF". */
+export const offerParts = text => {
+  const [, what, rest] = /^(\S+ off|Free delivery)\s*(.*)$/.exec(text) || [];
+  return what ? [what.replace(/ off$/, " OFF"), rest] : [text, ""];
+};
+
+const Save = ({ card }) => {
+  const { favs, toggleFav } = useStore(),
+    on = favs.includes(card.id);
+  return (
+    <IconButton
+      icon={p => <Bookmark {...p} fill={on ? "currentColor" : "rgb(20 22 32 / .35)"} />}
+      className={cx("save", on && "on")}
+      label={on ? `Remove ${card.name} from your saved restaurants` : `Save ${card.name}`}
+      aria-pressed={on}
+      onClick={() => toggleFav(card.id)}
+    />
+  );
+};
+
+function PlaceCard({ card, eager = false }) {
+  const open = useOpenPlace(card),
     [at, setAt] = useState(0),
     rail = useRef(null);
-  const photos = [{ photo: card.photo }, ...card.dishes.filter(d => d.photo !== card.photo)].slice(0, 5),
-    liked = favs.includes(card.id);
+  // Looking for one kind of food, the card shows this restaurant's own dishes of that kind.
+  const dishes = card.dishes.filter(d => d.photo),
+    photos = (
+      card.matches && dishes.length
+        ? dishes
+        : [{ photo: card.photo }, ...dishes.filter(d => d.photo !== card.photo)]
+    ).slice(0, 5),
+    [off, terms] = card.offer ? offerParts(card.offer.text) : [];
   return (
     <article className={cx("place-card", !card.open && "shut")}>
-      <a
-        href={`/r/${card.slug}`}
-        aria-label={`${card.name}, ${card.cuisines.join(", ")}`}
-        onClick={e => {
-          if (e.metaKey || e.ctrlKey) return;
-          e.preventDefault();
-          openPlace(go, e, card.slug);
-        }}
-      >
+      <a href={`/r/${card.slug}`} aria-label={`${card.name}, ${card.cuisines.join(", ")}`} onClick={open}>
         <div className="place-photo">
           <div
             className="place-rail"
@@ -43,7 +113,9 @@ export function PlaceCard({ card, eager = false }) {
                 {p.name && (
                   <figcaption>
                     <span>{p.name}</span>
-                    <b>{inr(p.price)}</b>
+                    <b>
+                      <Price value={p.price} />
+                    </b>
                   </figcaption>
                 )}
               </figure>
@@ -56,145 +128,96 @@ export function PlaceCard({ card, eager = false }) {
               ))}
             </span>
           )}
-          {card.offer && at === 0 && (
-            <span className="place-offer">
-              <Sparkles size={15} aria-hidden />
-              {card.offer.text}
-            </span>
-          )}
           {!card.open && <span className="place-shut">{card.reason}</span>}
         </div>
         <div className="place-text">
           <h3>{card.name}</h3>
-          <Rating value={card.rating} votes={card.votes || undefined} />
-          <p className="place-kind">
-            {card.cuisines.slice(0, 3).join(", ")}
-            {card.cost2 ? <span>{inr(card.cost2)} for two</span> : null}
-          </p>
-          <p className="place-time">
-            <span>
-              <Clock3 size={15} aria-hidden />
-              {card.eta.text}
-            </span>
-            <span>
-              <Bike size={16} aria-hidden />
-              {kmText(card.km)}
-            </span>
-            {card.veg && (
-              <span className="pure">
-                <Diet kind="veg" />
-                Pure veg
+          <Rating value={card.rating} />
+          <p>
+            <Clock3 size={15} strokeWidth={2.4} aria-hidden />
+            <span>{card.open ? card.eta.text.replace("min", "mins") : "Closed now"}</span>
+            <span>{kmText(card.km)}</span>
+            {card.cost2 > 0 && (
+              <span>
+                <Price value={card.cost2}> for two</Price>
               </span>
             )}
           </p>
+          <p className="place-kind">
+            {card.veg && (
+              <span className="pure">
+                <Diet kind="veg" />
+                Pure Veg
+              </span>
+            )}
+            <span>{card.cuisines.slice(0, 3).join(", ")}</span>
+          </p>
+          {off && (
+            <p className="place-offer">
+              <BadgePercent size={19} aria-hidden />
+              <b>{off}</b>
+              <span>{terms}</span>
+            </p>
+          )}
         </div>
       </a>
-      <IconButton
-        icon={p => <Heart {...p} fill={liked ? "currentColor" : "rgb(10 17 40 / .35)"} />}
-        className={cx("like", liked && "on")}
-        label={liked ? `Remove ${card.name} from favourites` : `Save ${card.name}`}
-        onClick={() => toggleFav(card.id)}
-      />
+      <Save card={card} />
     </article>
   );
 }
 
-/** Add, or change how many. Dishes with sizes or extras open their sheet first. */
-export function AddButton({ item, place, big = false }) {
-  const { cart, addLine, setQty } = useStore(),
-    [open, setOpen] = useState(false);
-  const mine = cart.place?.id === place.id ? cart.lines.filter(l => l.id === item.id) : [],
-    count = mine.reduce((n, l) => n + l.qty, 0),
-    choose = needsChoice(item);
-  const add = () =>
-    choose
-      ? setOpen(true)
-      : addLine(place, {
-          id: item.id,
-          name: item.name,
-          diet: item.diet,
-          photo: item.photo,
-          unit: item.price,
-          qty: 1,
-          size: "",
-          extras: [],
-          about: "",
-          note: ""
-        });
-  const change = n => {
-    if (n > count) return choose ? setOpen(true) : setQty(mine[0].key, n);
-    const last = mine.at(-1);
-    setQty(last.key, last.qty - 1);
-  };
-  if (!item.on) return <span className="sold">{item.back ? "Back soon" : "Sold out"}</span>;
+/** A small tile, three across on a phone. */
+export function PlaceTile({ card }) {
+  const open = useOpenPlace(card),
+    [off, terms] = card.offer ? offerParts(card.offer.text) : [];
   return (
-    <span className={cx("add", big && "big")} onClick={e => e.stopPropagation()}>
-      {count ? (
-        <Stepper small={!big} value={count} onChange={change} label={item.name} />
-      ) : (
-        <button
-          type="button"
-          className="add-btn"
-          onClick={add}
-          disabled={!place.open}
-          aria-label={`Add ${item.name}`}
-        >
-          Add
-        </button>
-      )}
-      {choose && <small>Choose options</small>}
-      {choose && <ItemSheet item={item} place={place} open={open} onClose={() => setOpen(false)} />}
-    </span>
-  );
-}
-export function DishRow({ item, place, from }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className={cx("dish", !item.on && "off")} id={`d-${item.id}`}>
-      <div className="dish-text">
-        <button type="button" onClick={() => setOpen(true)}>
-          <span className="dish-marks">
-            <Diet kind={item.diet} />
-            {item.best && <em>Bestseller</em>}
-          </span>
-          <b>{item.name}</b>
-          <span className="dish-price">
-            {inr(item.price)}
-            {item.sizes.length > 0 && <small>onwards</small>}
-          </span>
-          {item.descr && <small className="dish-about">{item.descr}</small>}
-        </button>
-        {from}
-      </div>
-      <div className={cx("dish-side", !item.photo && "bare")}>
-        {item.photo && (
-          <button
-            type="button"
-            className="dish-photo"
-            onClick={() => setOpen(true)}
-            aria-label={`About ${item.name}`}
-          >
-            <Photo src={item.photo} alt="" />
-          </button>
+    <a className={cx("place-tile", !card.open && "shut")} href={`/r/${card.slug}`} onClick={open}>
+      <span className="place-photo">
+        <Photo src={card.photo} />
+        {off && card.open && (
+          <em>
+            {off}
+            <small>{terms.replace(/^up to \S+ /, "")}</small>
+          </em>
         )}
-        <AddButton item={item} place={place} />
-      </div>
-      <ItemSheet item={item} place={place} open={open} onClose={() => setOpen(false)} />
-    </div>
+      </span>
+      <Rating value={card.rating} />
+      <b>{card.name}</b>
+      <small className={card.open ? "soon" : ""}>
+        {card.open && card.eta.hi <= 25 && <Zap size={12} fill="currentColor" aria-hidden />}
+        {card.open ? card.eta.text.replace("min", "mins") : card.reason}
+      </small>
+    </a>
   );
 }
-/** Runs once when the element first comes near the screen. */
-export function useSeen(fn, margin = "400px") {
-  const ref = useRef(null),
-    job = useRef(fn);
-  job.current = fn;
-  useEffect(() => {
-    if (!ref.current) return undefined;
-    const o = new IntersectionObserver(e => e.some(x => x.isIntersecting) && job.current(), {
-      rootMargin: margin
-    });
-    o.observe(ref.current);
-    return () => o.disconnect();
-  });
-  return ref;
+
+/** A restaurant's name over a sideways row of its dishes, for screens that list food rather than restaurants. */
+export function PlaceDishes({ card, items }) {
+  const place = {
+    id: card.id,
+    slug: card.slug,
+    name: card.name,
+    photo: card.photo,
+    open: card.open,
+    reason: card.reason
+  };
+  return (
+    <section className="place-dishes">
+      <Link to={`/r/${card.slug}`} className="place-dishes-top">
+        <span>
+          <b>{card.name}</b>
+          <small>
+            <Clock3 size={14} strokeWidth={2.4} aria-hidden />
+            {card.open ? card.eta.text.replace("min", "mins") : card.reason}, {kmText(card.km)}
+          </small>
+        </span>
+        <Rating value={card.rating} />
+      </Link>
+      <div className="rail">
+        {items.map(it => (
+          <DishCard key={it.id} item={it} place={place} />
+        ))}
+      </div>
+    </section>
+  );
 }
