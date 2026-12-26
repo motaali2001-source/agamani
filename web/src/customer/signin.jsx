@@ -3,7 +3,8 @@ import { api } from "../shared/api.js";
 import { useAction, useNow } from "../shared/hooks.js";
 import { Button, CodeInput, Field, Flower, Sheet } from "../shared/ui.jsx";
 import { useStore } from "./store.jsx";
-// Sign in with a one-time code. New people add their name (and number, if they came by email) once.
+// Sign in with a one-time code, or with just an email while codes are switched off. New people add their name
+// (and number, if they came by email) once.
 
 export function SignInSheet() {
   const { asking, endSignIn, boot, refresh } = useStore(),
@@ -16,15 +17,27 @@ export function SignInSheet() {
     [again, setAgain] = useState(0),
     now = useNow();
   const open = asking.sign,
-    byPhone = ways.sms;
+    byPhone = ways.sms,
+    direct = !byPhone && ways.direct;
   useEffect(() => {
     if (open) {
       setStep(boot?.user && !boot.user.name ? "name" : "to");
       setCode("");
       send.clear();
       check.clear();
+      enter.clear();
     }
   }, [open]);
+  /** Both ways in end the same: new people say who they are, everyone else goes back to ordering. */
+  const signedIn = async r => {
+    const b = await refresh();
+    if (r.isNew || !b?.user?.name) setStep("name");
+    else endSignIn(true);
+  };
+  const enter = useAction(async () =>
+    signedIn(await api.post("/auth/email", { kind: "user", to, ref: sessionStorage.getItem("ag-ref") || "" }))
+  );
+  const first = direct ? enter : null;
   const send = useAction(async () => {
     const r = await api.post("/auth/code", { kind: "user", to });
     setSent(r);
@@ -38,9 +51,7 @@ export function SignInSheet() {
         setCode("");
         throw e;
       });
-    const b = await refresh();
-    if (r.isNew || !b?.user?.name) setStep("name");
-    else endSignIn(true);
+    await signedIn(r);
   });
   const save = useAction(async () => {
     await api.post("/me", { name: me.name, ...(me.phone ? { phone: me.phone } : {}) });
@@ -73,7 +84,7 @@ export function SignInSheet() {
           className="form"
           onSubmit={e => {
             e.preventDefault();
-            send.run();
+            (first || send).run();
           }}
         >
           {byPhone ? (
@@ -97,11 +108,11 @@ export function SignInSheet() {
               value={to}
               onChange={e => setTo(e.target.value)}
               placeholder="you@example.com"
-              error={send.error?.message}
+              error={(first || send).error?.message}
             />
           )}
-          <Button type="submit" wide busy={send.busy} disabled={to.trim().length < 6}>
-            Send me a code
+          <Button type="submit" wide busy={(first || send).busy} disabled={to.trim().length < 6}>
+            {direct ? "Continue" : "Send me a code"}
           </Button>
           {!ways.sms && !ways.email && <p className="error">Sign-in isn't set up on this site yet.</p>}
           <p className="fine">

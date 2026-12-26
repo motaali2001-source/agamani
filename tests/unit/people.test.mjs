@@ -259,3 +259,41 @@ test("paying twice for one order sends the second payment back", async () => {
   assert.equal(w.rzp.refunds[0].reason, "Paid twice");
   assert.equal((await ravi.see(first.id)).status, "placed");
 });
+test("while sign-in codes are off, an email alone signs a customer in", async () => {
+  const { w, admin } = await market(),
+    me = w.client();
+  assert.equal((await me.ok("get", "/boot")).signIn.direct, true);
+  assert.equal((await me.ok("post", "/auth/email", { kind: "user", to: "Mina@Example.com" })).isNew, true);
+  await me.ok("post", "/me", { name: "Mina Roy", phone: "9830044444" });
+  const again = w.client();
+  assert.equal(
+    (await again.ok("post", "/auth/email", { kind: "user", to: "mina@example.com" })).isNew,
+    false
+  );
+  assert.equal(
+    (await again.ok("get", "/boot")).user.name,
+    "Mina Roy",
+    "the same account, whatever the letter case"
+  );
+  assert.equal((await me.post("/auth/email", { kind: "rider", to: "mina@example.com" })).status, 400);
+  assert.equal((await me.post("/auth/email", { kind: "user", to: "not an email" })).code, "bad_email");
+
+  // Codes can't be switched on while there is no way to send them, or every customer would be locked out.
+  const settings = (await admin.ok("get", "/admin/boot")).settings;
+  w.io.mail.ready = w.io.sms.ready = false;
+  const refused = await admin.post("/admin/settings", { ...settings, signin: { code: true } });
+  assert.equal(refused.code, "no_email");
+  assert.equal(
+    (await admin.ok("get", "/admin/boot")).setup.find(x => x.id === "mail").must,
+    false,
+    "going live doesn't wait for codes while they are off"
+  );
+  w.io.mail.ready = w.io.sms.ready = true;
+  await admin.ok("post", "/admin/settings", { ...settings, signin: { code: true } });
+  w.go(5000);
+  const later = w.client();
+  assert.equal((await later.ok("get", "/boot")).signIn.direct, false);
+  assert.equal((await later.post("/auth/email", { kind: "user", to: "mina@example.com" })).code, "use_code");
+  const step = (await admin.ok("get", "/admin/boot")).setup.find(x => x.id === "mail");
+  assert.deepEqual([step.must, step.done], [true, true]);
+});

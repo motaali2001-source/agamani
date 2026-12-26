@@ -43,6 +43,18 @@ const GROUPS = [
     ]
   ],
   [
+    "Signing in",
+    "",
+    [
+      [
+        "signin.code",
+        "Customers confirm their email with a code",
+        "switch",
+        "Needs SMTP_USER and SMTP_PASS in Vercel. While it's off, customers sign in with just their email address."
+      ]
+    ]
+  ],
+  [
     "Where you deliver",
     "",
     [
