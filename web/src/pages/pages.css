@@ -8,15 +8,19 @@
 body {
   margin: 0;
   font:
-    17px/1.6 "Anek Latin Variable",
-    system-ui,
+    17px/1.6 -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Roboto,
+    "Noto Sans",
     sans-serif;
-  color: #0f1730;
+  color: #1a1d29;
   background: #fff;
 }
 header {
-  background: #0a1128;
-  color: #fff;
+  background: #fff;
+  color: #1a1d29;
+  box-shadow: 0 1px 0 #e8e9ee;
 }
 header a {
   display: flex;
@@ -29,7 +33,6 @@ header a {
   text-decoration: none;
   font-size: 23px;
   font-weight: 700;
-  font-stretch: 118%;
 }
 header img {
   width: 36px;
@@ -43,7 +46,6 @@ main {
 h1 {
   margin: 0 0 6px;
   font-size: clamp(32px, 8vw, 46px);
-  font-stretch: 118%;
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.02em;
@@ -51,7 +53,6 @@ h1 {
 h2 {
   margin: 36px 0 6px;
   font-size: 22px;
-  font-stretch: 110%;
   line-height: 1.25;
 }
 p,

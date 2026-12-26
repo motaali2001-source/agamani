@@ -1,4 +1,3 @@
-import "@fontsource-variable/anek-latin/wdth.css";
 import "./pages.css";
 // Fills in the business details the owner has saved, so the policies always show the current ones.
 

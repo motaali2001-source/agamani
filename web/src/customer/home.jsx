@@ -3,7 +3,6 @@ import {
   BadgePercent,
   ChevronDown,
   Clock3,
-  Leaf,
   MapPin,
   Mic,
   Search,
@@ -66,21 +65,25 @@ export function Home() {
     soonest = open.length ? Math.min(...open.map(c => c.eta.hi)) : 0;
   return (
     <main className="home">
-      <Hero
+      <Top
         spot={spot}
-        soonest={soonest}
-        loaded={!!data}
-        next={data?.cards.find(c => !c.open)?.reason}
         user={user}
+        veg={veg}
+        setVeg={setVeg}
         onPlace={openPlaces}
-        now={boot.now}
         onSearch={voice => go(voice ? "/search?voice=1" : "/search")}
+        line={greeting({
+          now: boot.now,
+          loaded: !!data,
+          soonest,
+          next: data?.cards.find(c => !c.open)?.reason
+        })}
       />
       <div className="home-body">
         {settings.preview && (
-          <p className="strip">
-            <Flower size={18} />
-            Preview. These are sample restaurants, and orders to them are only tests.
+          <p className="strip note">
+            <Flower size={16} />
+            Preview: sample restaurants, and orders to them are only tests.
           </p>
         )}
         {!settings.open.ordering && (
@@ -89,53 +92,44 @@ export function Home() {
           </p>
         )}
         <section aria-labelledby="crave">
-          <div className="head">
-            <h2 id="crave">What are you craving?</h2>
-            <Switch
-              on={veg}
-              onChange={setVeg}
-              label={
-                <span className="veg-label">
-                  <Leaf size={16} aria-hidden />
-                  Veg only
-                </span>
-              }
-            />
-          </div>
+          <h2 id="crave">What are you craving?</h2>
           <div className="rail craving">
             {boot.cravings
               .filter(c => !veg || !/Chicken|Fish|Rolls/.test(c.name))
               .map((c, i) => (
                 <Link key={c.name} to={`/search?q=${encodeURIComponent(c.name)}`}>
-                  <Photo src={c.photo} eager={i < 4} />
+                  <Photo src={c.photo} eager={i < 8} />
                   <span>{c.name}</span>
                 </Link>
               ))}
           </div>
         </section>
-        <DecideCard onClick={() => go("/decide")} />
         {data?.offers.length > 0 && (
           <section aria-label="Offers" className="rail offers">
-            {data.offers.map(o => (
-              <Link key={o.code} to="/offers" className="ticket">
-                <b>{o.text.split(" above ")[0]}</b>
-                <span>{o.title}</span>
-                <code>{o.code}</code>
+            {data.offers.map((o, i) => (
+              <Link key={o.code} to="/offers" className={`deal deal-${i % 3}`}>
+                <span className="deal-text">
+                  <b>{o.text.split(" above ")[0]}</b>
+                  <span>{o.title}</span>
+                  <code>{o.code}</code>
+                </span>
+                <Photo src={boot.cravings[(i * 5 + 1) % boot.cravings.length]?.photo} />
               </Link>
             ))}
           </section>
         )}
+        <DecideCard onClick={() => go("/decide")} />
         <section aria-labelledby="near">
           <h2 id="near" className="near">
             {data
               ? data.total
-                ? `${data.total} kitchens deliver to ${spot.guess ? spot.label : spot.area?.split(",")[0] || spot.label}`
-                : "Kitchens near you"
-              : "Finding kitchens near you"}
+                ? `${data.total} ${data.total === 1 ? "restaurant delivers" : "restaurants deliver"} to ${spot.guess ? spot.label : spot.area?.split(",")[0] || spot.label}`
+                : "Restaurants near you"
+              : "Finding restaurants near you"}
           </h2>
           <div className="filters rail" role="toolbar" aria-label="Filters">
             <Chip icon={SlidersHorizontal} on={used > 0 || undefined} onClick={() => setMore(true)}>
-              {used ? `Filters, ${used} on` : "Sort and filter"}
+              {used ? `Filters, ${used} on` : "Sort"}
             </Chip>
             <Chip icon={Clock3} on={f.fast} onClick={() => flip("fast")}>
               Under 30 min
@@ -144,7 +138,7 @@ export function Home() {
               Offers
             </Chip>
             <Chip icon={Star} on={f.rated} onClick={() => flip("rated")}>
-              Rated 4 and up
+              Rating 4+
             </Chip>
             <Chip on={f.open} onClick={() => flip("open")}>
               Open now
@@ -170,7 +164,7 @@ export function Home() {
               ))}
             </div>
           ) : used || veg ? (
-            <Empty title="Nothing matches those filters" text="Take one off to see more kitchens.">
+            <Empty title="Nothing matches those filters" text="Take one off to see more restaurants.">
               <Button
                 kind="quiet"
                 onClick={() => {
@@ -204,68 +198,69 @@ export function Home() {
   );
 }
 
-function Hero({ spot, soonest, loaded, next, user, onPlace, onSearch, now }) {
-  const [hint, setHint] = useState(0),
-    { go } = useRouter();
+/** A line that changes with the hour: the meal, and how soon the nearest kitchen can bring it. */
+function greeting({ now, loaded, soonest, next }) {
+  const meal = mealAt(now);
+  if (!loaded) return meal;
+  if (soonest) return `${meal}, about ${soonest} minutes away`;
+  return next ? `Kitchens are resting. ${next.replace(/^Opens/, "The first opens")}` : meal;
+}
+function Top({ spot, user, veg, setVeg, onPlace, onSearch, line }) {
+  const [hint, setHint] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setHint(h => (h + 1) % HINTS.length), 2800);
     return () => clearInterval(t);
   }, []);
-  const meal = mealAt(now),
-    line = !loaded
-      ? meal
-      : soonest
-        ? `${meal}, about ${soonest} minutes away`
-        : next
-          ? `Kitchens are resting. ${next.replace(/^Opens/, "The first opens")}`
-          : meal;
   return (
-    <header className="hero">
-      <picture>
-        <source media="(min-width: 760px)" srcSet="/food/hero-thali.webp" />
-        <img src="/food/hero-thali-tall.webp" alt="" fetchPriority="high" />
-      </picture>
-      <div className="hero-in">
-        <div className="hero-top">
-          <button type="button" className="where" onClick={onPlace}>
-            <MapPin size={22} aria-hidden />
-            <span>
-              <b>
-                {spot.label}
-                <ChevronDown size={17} aria-hidden />
-              </b>
-              <small>{spot.area || "Choose where to deliver"}</small>
-            </span>
-          </button>
-          <Link to="/account" className="my-account" aria-label="Your account">
-            {user?.name ? user.name[0].toUpperCase() : <User size={21} aria-hidden />}
-          </Link>
-        </div>
-        <h1>{line}</h1>
+    <>
+      <header className="top">
+        <button type="button" className="where" onClick={onPlace}>
+          <MapPin size={24} aria-hidden />
+          <span>
+            <b>
+              {spot.label}
+              <ChevronDown size={18} aria-hidden />
+            </b>
+            <small>{spot.area || "Choose where to deliver"}</small>
+          </span>
+        </button>
+        <Link to="/account" className="my-account" aria-label="Your account">
+          {user?.name ? user.name[0].toUpperCase() : <User size={21} aria-hidden />}
+        </Link>
+      </header>
+      <div className="top-seek">
         <div className="seek">
           <button type="button" className="seek-main" onClick={() => onSearch(false)}>
-            <Search size={21} aria-hidden />
+            <Search size={20} aria-hidden />
             <span>
               Search for <i key={hint}>{HINTS[hint]}</i>
             </span>
           </button>
           <IconButton icon={Mic} label="Search by voice" onClick={() => onSearch(true)} />
         </div>
+        <label className={cx("veg-toggle", veg && "on")}>
+          <span>Veg</span>
+          <input type="checkbox" role="switch" checked={veg} onChange={e => setVeg(e.target.checked)} />
+          <i aria-hidden />
+        </label>
       </div>
-      <button type="button" className="hush" onClick={() => go("/orders")}>
-        Your orders
-      </button>
-    </header>
+      <p className="hello">
+        <Clock3 size={15} aria-hidden />
+        {line}
+      </p>
+    </>
   );
 }
 const DecideCard = ({ onClick }) => (
   <button type="button" className="decide-card" onClick={onClick}>
-    <Photo src="/food/hero-curry.webp" />
     <span>
-      <b>Can't decide?</b>
-      <small>Tell us how many people and how much to spend. You get three full meals to choose from.</small>
+      <b>
+        <Wand2 size={19} aria-hidden />
+        Can't decide?
+      </b>
+      <small>Say how many people and how much to spend. We'll put together three full meals.</small>
     </span>
-    <Wand2 size={22} aria-hidden />
+    <Photo src="/food/hero-curry.webp" />
   </button>
 );
 
@@ -281,7 +276,7 @@ function FilterSheet({ open, onClose, value: f, onChange, cuisines, count }) {
           <Button kind="quiet" onClick={() => onChange(NONE)}>
             Clear all
           </Button>
-          <Button onClick={onClose}>{count === undefined ? "Show" : `Show ${count} kitchens`}</Button>
+          <Button onClick={onClose}>{count === undefined ? "Show" : `Show ${count} restaurants`}</Button>
         </div>
       }
     >

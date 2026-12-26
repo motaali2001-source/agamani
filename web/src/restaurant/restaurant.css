@@ -135,8 +135,9 @@ textarea.plain-input {
   align-items: center;
   gap: 13px;
   padding: calc(16px + var(--safe-t)) 18px 14px;
-  background: var(--night);
-  color: #8e9ac0;
+  background: var(--paper);
+  color: var(--ink-2);
+  box-shadow: 0 1px 0 var(--line);
 }
 .open-bar > span {
   flex: 1;
@@ -144,18 +145,17 @@ textarea.plain-input {
 }
 .open-bar b {
   font-size: 20px;
-  font-stretch: 112%;
-  font-weight: 680;
-  color: #fff;
+  font-weight: 800;
+  color: var(--ink);
 }
 .open-bar small {
-  color: #b9c2da;
+  color: var(--ink-2);
 }
 .open-bar .switch {
   width: 62px;
   height: 36px;
   border-radius: 18px;
-  background: #3a4672;
+  background: #d7dae1;
 }
 .open-bar .switch::after {
   width: 30px;
@@ -169,16 +169,17 @@ textarea.plain-input {
 .today {
   display: flex;
   gap: 28px;
-  padding: 0 18px 16px;
-  background: var(--night);
-  color: #b9c2da;
+  padding: 12px 18px 14px;
+  background: var(--paper);
+  color: var(--ink-2);
   font-size: 14.5px;
+  box-shadow: 0 1px 0 var(--line);
 }
 .today b {
   margin-right: 6px;
-  color: var(--brass-light);
+  color: var(--flame-deep);
   font-size: 18px;
-  font-weight: 680;
+  font-weight: 800;
 }
 .orders > .segmented,
 .orders > .strip,
@@ -186,7 +187,7 @@ textarea.plain-input {
   margin: 14px 14px 0;
 }
 .orders > .segmented {
-  background: #e6eaf2;
+  background: #eceef1;
 }
 .orders .sound {
   width: calc(100% - 28px);
@@ -246,7 +247,6 @@ textarea.plain-input {
 }
 .ticket-head > b {
   font-size: 23px;
-  font-stretch: 108%;
   font-weight: 720;
 }
 .ticket-head > span {
@@ -282,7 +282,7 @@ textarea.plain-input {
   place-items: center;
   height: 34px;
   border-radius: 9px;
-  background: var(--night);
+  background: var(--ink);
   color: #fff;
   font-size: 18px;
   font-weight: 700;
@@ -360,7 +360,6 @@ textarea.plain-input {
 }
 .ticket-code strong {
   font-size: 32px;
-  font-stretch: 116%;
   font-weight: 740;
   letter-spacing: 0.1em;
 }
@@ -406,8 +405,8 @@ body:has(.incoming) .toasts {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   padding: calc(18px + var(--safe-t)) 16px calc(14px + var(--safe-b));
-  background: var(--night);
-  color: #fff;
+  background: linear-gradient(180deg, #fff1ea, #fff 46%);
+  color: var(--ink);
   animation: pop 0.3s var(--ease);
 }
 .incoming-top {
@@ -432,19 +431,18 @@ body:has(.incoming) .toasts {
 }
 .incoming h1 {
   font-size: 30px;
-  font-stretch: 118%;
 }
 .incoming p {
-  color: #b9c2da;
+  color: var(--ink-2);
 }
 .incoming-top strong {
   font-size: 25px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: var(--brass-light);
+  color: var(--flame-deep);
 }
 .incoming-top .late {
-  color: #ff8d73;
+  color: var(--chilli);
 }
 .incoming .ticket-paper {
   overflow: auto;
@@ -463,7 +461,7 @@ body:has(.incoming) .toasts {
   padding-top: 16px;
 }
 .incoming .btn-text {
-  color: #c2cbe2;
+  color: var(--ink-2);
 }
 .accept {
   min-height: 64px;
@@ -486,7 +484,9 @@ body:has(.incoming) .toasts {
   place-items: center;
   height: 52px;
   border-radius: 16px;
-  background: var(--night-3);
+  background: var(--paper);
+  box-shadow: 0 0 0 1.5px var(--line);
+  color: var(--ink);
 }
 .prep button:disabled {
   opacity: 0.4;
@@ -494,11 +494,10 @@ body:has(.incoming) .toasts {
 .prep output {
   min-width: 86px;
   text-align: center;
-  color: #c2cbe2;
+  color: var(--ink-2);
 }
 .prep output b {
   font-size: 32px;
-  font-stretch: 112%;
   font-weight: 720;
   color: #fff;
   margin-right: 4px;
@@ -596,7 +595,7 @@ body:has(.incoming) .toasts {
   gap: 8px;
   padding: 9px 14px;
   border-radius: 12px;
-  background: rgb(10 17 40 / 0.82);
+  background: rgb(20 22 32 / 0.82);
   color: #fff;
   font-weight: 580;
   font-size: 15px;
@@ -663,12 +662,12 @@ body:has(.incoming) .toasts {
 .headline.night {
   padding: 22px 24px;
   border-radius: 24px;
-  background: var(--night);
+  background: linear-gradient(120deg, var(--flame), #ef6a2f);
   color: #fff;
 }
 .headline.night small,
 .headline.night span {
-  color: #b9c2da;
+  color: #ffe1d6;
 }
 .between .segmented {
   width: 170px;
@@ -722,7 +721,6 @@ body:has(.incoming) .toasts {
 .spread strong {
   display: block;
   font-size: 46px;
-  font-stretch: 116%;
   font-weight: 720;
   line-height: 1;
 }
@@ -743,7 +741,7 @@ body:has(.incoming) .toasts {
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: #7f93c9;
+  background: #f2b9a5;
 }
 .spread em {
   font-style: normal;
@@ -783,13 +781,13 @@ body:has(.incoming) .toasts {
 .shop-top .photo {
   position: absolute;
   inset: 0;
-  background: var(--night);
+  background: #e6e8ec;
 }
 .shop-top::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(transparent 20%, rgb(6 10 26 / 0.85));
+  background: linear-gradient(transparent 20%, rgb(0 0 0 / 0.85));
 }
 .shop-top div {
   position: absolute;
@@ -800,7 +798,6 @@ body:has(.incoming) .toasts {
 }
 .shop-top h1 {
   font-size: 30px;
-  font-stretch: 116%;
 }
 .hours {
   display: grid;
@@ -884,7 +881,7 @@ body:has(.incoming) .toasts {
   align-items: end;
   color: #fff;
   overflow: hidden;
-  background: var(--night);
+  background: #22242c;
 }
 .join > header .photo {
   position: absolute;
@@ -894,7 +891,7 @@ body:has(.incoming) .toasts {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgb(10 17 40 / 0.1), rgb(10 17 40 / 0.94) 62%);
+  background: linear-gradient(180deg, rgb(20 22 32 / 0.1), rgb(20 22 32 / 0.94) 62%);
 }
 .join > header > div {
   position: relative;
@@ -907,13 +904,12 @@ body:has(.incoming) .toasts {
 }
 .join h1 {
   font-size: clamp(38px, 10.4vw, 60px);
-  font-stretch: 120%;
   font-weight: 720;
   letter-spacing: -0.025em;
   line-height: 1;
 }
 .join > header p {
-  color: #d5dcee;
+  color: #e9e9ee;
   font-size: 18px;
   margin-bottom: 8px;
 }

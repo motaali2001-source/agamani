@@ -159,7 +159,7 @@ export function LiveMap({
               type: "line",
               source: "route",
               layout: { "line-cap": "round", "line-join": "round" },
-              paint: { "line-color": "#0a1128", "line-width": 4.5 }
+              paint: { "line-color": "#1a1d29", "line-width": 4.5 }
             });
           }
         });
@@ -367,7 +367,7 @@ function TileMap({ center, zoom, markers, route, onPick, pad, follow, touched, r
     setView(fitView(seen, size.w, size.h, roomy(pad, box.current)));
   }, [key, size?.w, size?.h, follow, refit]);
   useEffect(() => {
-    if (onPick && center) setView(v => (km(v.c, center) > 0.004 ? { ...v, c: center } : v));
+    if (onPick && center) setView(v => (km(v.c, center) > 0.004 ? { z: Math.max(v.z, 16), c: center } : v));
   }, [center?.lat, center?.lng]);
 
   const zoomBy = step => () => {
@@ -445,7 +445,10 @@ function TileMap({ center, zoom, markers, route, onPick, pad, follow, touched, r
           draggable={false}
           style={{ left: p.x, top: p.y }}
           onLoad={() => setTiles(s => ({ ...s, ok: s.ok + 1 }))}
-          onError={() => setTiles(s => ({ ...s, bad: s.bad + 1 }))}
+          onError={e => {
+            e.currentTarget.style.visibility = "hidden"; // no broken-picture marks when a tile can't come
+            setTiles(s => ({ ...s, bad: s.bad + 1 }));
+          }}
         />
       ))}
       {size && (

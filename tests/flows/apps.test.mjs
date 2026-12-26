@@ -30,7 +30,7 @@ const carried = page =>
 
 test("a customer finds food, orders it, follows it home and rates it", async () => {
   const { page, shot, fits, close } = await open("/");
-  await page.getByRole("heading", { name: /kitchens deliver to/ }).waitFor();
+  await page.getByRole("heading", { name: /deliver to/ }).waitFor();
   await shot("home");
   await fits();
   await page.locator(".seek-main").click();
@@ -198,7 +198,7 @@ test("the phone's back button closes panels first, then leaves the screen", asyn
   assert.deepEqual([await panels(), where()], [0, place], "the first press closes the dish");
   await back();
   assert.deepEqual([await panels(), where()], [0, "/"], "the next press goes home");
-  await page.getByRole("button", { name: "Sort and filter" }).click();
+  await page.getByRole("button", { name: "Sort", exact: true }).click();
   await page.locator(".sheet").waitFor();
   await page.locator(".sheet-close").click();
   await page.waitForTimeout(700);

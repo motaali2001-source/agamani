@@ -14,7 +14,6 @@
 }
 .admin-top h1 {
   font-size: 27px;
-  font-stretch: 116%;
 }
 .side {
   display: none;
@@ -328,7 +327,6 @@
 }
 .total {
   font-size: 34px;
-  font-stretch: 114%;
   font-weight: 710;
   line-height: 1.1;
 }
@@ -473,8 +471,8 @@
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--night);
-  color: var(--brass-light);
+  background: var(--flame-pale);
+  color: var(--flame-deep);
   font-size: 19px;
   font-weight: 680;
 }
@@ -499,8 +497,9 @@
   margin: 16px 0;
   padding: 18px;
   border-radius: 18px;
-  background: var(--night);
-  color: #c2cbe2;
+  background: var(--mist);
+  color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .secret dd {
   font-size: 25px;
@@ -652,9 +651,11 @@
   gap: 9px;
   padding: 10px 10px 10px 18px;
   border-radius: 18px;
-  background: var(--night);
-  color: #fff;
-  box-shadow: var(--lift);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 18px 40px -16px rgb(20 22 32 / 0.4);
   animation: pop 0.25s var(--ease);
 }
 .save-bar span:first-child {
@@ -666,7 +667,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: var(--night);
+  background: linear-gradient(160deg, var(--flame-pale), var(--mist) 60%);
 }
 .admin-sign form {
   display: grid;
@@ -675,6 +676,9 @@
   padding: 30px;
   border-radius: 26px;
   background: var(--paper);
+  box-shadow:
+    0 0 0 1px var(--line),
+    var(--lift);
 }
 
 @media (min-width: 640px) {
@@ -712,21 +716,22 @@
     align-content: start;
     gap: 2px;
     padding: 18px 12px;
-    background: var(--night);
-    color: #b9c2da;
+    background: var(--paper);
+    color: var(--ink-2);
     position: sticky;
     top: 0;
     height: 100dvh;
     overflow: auto;
+
+    box-shadow: 1px 0 0 var(--line);
   }
   .side p {
     display: flex;
     align-items: center;
     gap: 10px;
     padding: 4px 12px 18px;
-    color: #fff;
+    color: var(--ink);
     font-size: 21px;
-    font-stretch: 116%;
     font-weight: 700;
   }
   .side button {
@@ -740,11 +745,11 @@
     text-align: left;
   }
   .side button:hover {
-    background: var(--night-2);
+    background: var(--mist);
   }
   .side .on {
-    background: var(--night-3);
-    color: #fff;
+    background: var(--flame-pale);
+    color: var(--flame-deep);
   }
   .side i {
     position: static;

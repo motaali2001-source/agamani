@@ -50,16 +50,16 @@ import { PlaceCard } from "./cards.jsx";
 import { useStore } from "./store.jsx";
 
 /** Screens that need an account show this until someone signs in. */
-function Members({ title, children }) {
+function Members({ title, children, root = false }) {
   const { user, needUser } = useStore(),
     { back } = useRouter();
   return (
     <main className="page">
-      <TopBar title={title} onBack={() => back()} />
+      <TopBar title={title} onBack={root ? undefined : () => back()} />
       {user?.name ? (
         children
       ) : (
-        <Empty title="Sign in to see this" text="It takes a few seconds and a one-time code.">
+        <Empty title="Sign in to see this" text="It only takes a few seconds.">
           <Button onClick={needUser}>Sign in</Button>
         </Empty>
       )}
@@ -75,7 +75,7 @@ export function OrdersPage() {
     put(d => ({ orders: [...d.orders, ...r.orders], more: r.more }));
   });
   return (
-    <Members title="Your orders">
+    <Members title="Your orders" root>
       <div className="pad">
         {error && !data ? (
           <Failed error={error} retry={refresh} />
@@ -124,7 +124,7 @@ export function OrdersPage() {
 
 export function AccountPage() {
   const { boot, user, needUser, refresh, settings, openPlaces } = useStore(),
-    { go, back } = useRouter(),
+    { go } = useRouter(),
     say = useSay(),
     [edit, setEdit] = useState(false),
     [push, setPush] = useState(pushState());
@@ -168,7 +168,7 @@ export function AccountPage() {
   };
   return (
     <main className="page account">
-      <TopBar title="Account" onBack={() => back()} />
+      <TopBar title="Account" />
       {user?.name ? (
         <section className="me-card">
           <span className="me-face">{user.name[0].toUpperCase()}</span>
@@ -316,7 +316,7 @@ export function FavouritesPage() {
       api.get(`/favs${query({ lat: spot.lat, lng: spot.lng })}`)
     );
   return (
-    <Members title="Favourite kitchens">
+    <Members title="Favourite restaurants">
       <div className="pad">
         {!data ? (
           <Bones count={2} />

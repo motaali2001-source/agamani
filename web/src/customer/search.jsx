@@ -57,7 +57,7 @@ function useVoice(onWords) {
   return { on, start, stop: () => rec.current?.stop() };
 }
 export function SearchPage() {
-  const { query: at, back } = useRouter(),
+  const { query: at } = useRouter(),
     { spot, veg, boot } = useStore(),
     [q, setQ] = useState(at.q || ""),
     [tab, setTab] = useState("dishes"),
@@ -87,7 +87,7 @@ export function SearchPage() {
           : tab);
   return (
     <main className="page search" onClickCapture={keep}>
-      <TopBar title="Search" onBack={() => back()} line={false} />
+      <TopBar title="Search" line={false} />
       <form
         className={cx("seek plain sticky", voice.on && "hear")}
         role="search"
