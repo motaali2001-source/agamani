@@ -237,7 +237,7 @@ function Hero({ spot, soonest, loaded, next, user, onPlace, onSearch, now }) {
               <small>{spot.area || "Choose where to deliver"}</small>
             </span>
           </button>
-          <Link to="/account" className="me" aria-label="Your account">
+          <Link to="/account" className="my-account" aria-label="Your account">
             {user?.name ? user.name[0].toUpperCase() : <User size={21} aria-hidden />}
           </Link>
         </div>

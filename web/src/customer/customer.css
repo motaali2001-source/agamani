@@ -10,6 +10,9 @@
 .pad {
   padding: 8px 18px 24px;
 }
+.pad > .block {
+  padding: 6px 0;
+}
 .fine {
   font-size: 13.5px;
   color: var(--ink-2);
@@ -128,7 +131,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.me {
+.my-account {
   display: grid;
   place-items: center;
   width: 44px;
@@ -1200,6 +1203,9 @@
   padding: 16px 18px;
   border-radius: 20px;
   background: var(--paper);
+}
+.block .wrap + .form {
+  margin-top: 18px;
 }
 .block h2 {
   display: flex;

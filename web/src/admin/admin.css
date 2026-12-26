@@ -3,9 +3,6 @@
   min-height: 100dvh;
   background: var(--mist);
 }
-.pad-top {
-  padding-top: 14px;
-}
 .admin {
   padding-bottom: calc(76px + var(--safe-b));
 }
@@ -106,17 +103,9 @@
   flex: 1;
   text-align: left;
 }
-.good {
-  color: var(--leaf);
-}
 .bad {
   color: var(--chilli);
   font-weight: 600;
-}
-.link {
-  color: var(--flame);
-  font-weight: 600;
-  font-size: 14.5px;
 }
 .tools {
   display: flex;
@@ -387,17 +376,6 @@
 .act-form h3 {
   font-size: 17px;
 }
-.jump-row {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  padding: 12px 0;
-  text-align: left;
-  font-weight: 560;
-}
-.jump-row + .jump-row {
-  box-shadow: 0 -1px 0 var(--line);
-}
 .kv {
   display: flex;
   justify-content: space-between;
@@ -553,20 +531,6 @@
 .pay-row strong {
   font-weight: 660;
   white-space: nowrap;
-}
-.headline {
-  display: grid;
-  padding: 4px;
-}
-.headline strong {
-  font-size: 44px;
-  font-stretch: 118%;
-  font-weight: 720;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
-}
-.headline span {
-  color: var(--ink-2);
 }
 .between .segmented {
   width: 170px;
