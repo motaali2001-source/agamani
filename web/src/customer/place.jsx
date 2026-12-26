@@ -382,7 +382,8 @@ function MenuBar({ name, veg, has, q, onSearch, show, onShow, onBack }) {
 /** One line that turns through the running offers. */
 function OfferTicker({ offers, onOpen }) {
   const [at, setAt] = useState(0),
-    o = offers[at % offers.length];
+    o = offers[at % offers.length],
+    [what, from] = offerParts(o.text).join(" ").split(" above "); // two short lines, so nothing below moves
   useEffect(() => {
     if (offers.length < 2) return undefined;
     const t = setInterval(() => setAt(a => a + 1), 4200);
@@ -392,8 +393,8 @@ function OfferTicker({ offers, onOpen }) {
     <button type="button" className="offer-line" onClick={onOpen}>
       <BadgePercent size={24} aria-hidden />
       <span key={o.code}>
-        <b>{offerParts(o.text).join(" ")}</b>
-        <small>Use {o.code} in your cart</small>
+        <b>{what}</b>
+        <small>{from ? `Above ${from} with ${o.code}` : `Use ${o.code} in your cart`}</small>
       </span>
       <em>
         {offers.length > 1 ? `${offers.length} offers` : "See offer"}

@@ -119,10 +119,15 @@
   min-width: 0;
   animation: hint 0.45s var(--ease);
 }
+.offer-line b,
+.offer-line small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .offer-line b {
   font-size: 15.5px;
   font-weight: 720;
-  line-height: 1.25;
 }
 .offer-line em {
   display: flex;
