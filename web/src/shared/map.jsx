@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { LocateFixed } from "lucide-react";
 import { km } from "../../../lib/core/util.js";
 import { calm } from "./hooks.js";
-// The live map: OpenStreetMap streets drawn by MapLibre. Loaded only when a screen needs it.
-// If the streets can't load, the same pins and route are drawn on a plain grid, so tracking still works.
+// The live map: OpenFreeMap streets drawn by MapLibre, free and without a key. Loaded only when a screen needs it.
+// Phones that can't draw them, or a slow line, get OpenStreetMap's own free map tiles instead (the same fallback
+// Panskura Bazaar uses), with the same pins and route. With no connection at all, a plain grid still holds the pins.
 
 const STREETS = "https://tiles.openfreemap.org/styles/liberty";
 let library = null;
@@ -112,6 +113,7 @@ export function LiveMap({
     map = useRef(null),
     drawn = useRef(new Map()),
     [mode, setMode] = useState("wait"),
+    [refit, setRefit] = useState(0),
     touched = useRef(false);
   const pick = useRef(onPick),
     tap = useRef(onTap);
@@ -252,13 +254,20 @@ export function LiveMap({
   return (
     <div className={`map ${mode} ${className}`} role="region" aria-label={label}>
       <div ref={box} className="map-box" />
-      {mode !== "streets" && (
-        <PlainMap markers={markers} route={route} center={center} onPick={onPick} pad={pad} />
+      {mode === "plain" && (
+        <TileMap
+          center={center}
+          zoom={zoom}
+          markers={markers}
+          route={route}
+          onPick={onPick}
+          pad={pad}
+          follow={follow}
+          touched={touched}
+          refit={refit}
+        />
       )}
       {mode === "wait" && <MapLoading />}
-      {mode === "plain" && onPick && (
-        <p className="map-note">Streets couldn&apos;t load. Tap to move the pin, or search for your area.</p>
-      )}
       {onPick && (
         <div className="map-target" aria-hidden>
           <span />
@@ -270,7 +279,8 @@ export function LiveMap({
           className="map-back"
           onClick={() => {
             touched.current = false;
-            showAll();
+            if (mode === "streets") showAll();
+            else setRefit(n => n + 1);
           }}
           aria-label="Show everything"
         >
@@ -304,59 +314,159 @@ function glide(d, to) {
   d.frame = requestAnimationFrame(step);
 }
 
-/** The stand-in: the same pins and route at true scale, without streets. Tapping it still chooses a place. */
-function PlainMap({ markers, route, center, onPick, pad }) {
-  const inset =
-    onPick || typeof pad === "number"
-      ? {}
-      : { top: Math.max(0, pad.top - 30), bottom: Math.max(0, pad.bottom - 30), left: 20, right: 20 };
-  const pts = [
-    ...markers.filter(m => Number.isFinite(m.lat)),
-    ...(route || []).map(([lng, lat]) => ({ lat, lng })),
-    ...(onPick || !markers.length ? [center] : [])
-  ];
-  const mid = onPick
-    ? center
-    : {
-        lat: (Math.min(...pts.map(p => p.lat)) + Math.max(...pts.map(p => p.lat))) / 2,
-        lng: (Math.min(...pts.map(p => p.lng)) + Math.max(...pts.map(p => p.lng))) / 2
+/* ---------- the fallback: OpenStreetMap tiles, drawn as plain pictures ---------- */
+const OSM = "https://tile.openstreetmap.org",
+  TILE = 256;
+/** Web Mercator, the projection every web map uses: a place to world pixels at a zoom level, and back. */
+const toWorld = ({ lat, lng }, z) => {
+  const size = TILE * 2 ** z,
+    sin = Math.sin((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180);
+  return { x: ((lng + 180) / 360) * size, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size };
+};
+const toPlace = ({ x, y }, z) => {
+  const n = Math.PI - (2 * Math.PI * y) / (TILE * 2 ** z);
+  return { lat: (180 / Math.PI) * Math.atan(Math.sinh(n)), lng: (x / (TILE * 2 ** z)) * 360 - 180 };
+};
+const zoomIn = z => Math.max(3, Math.min(19, Math.round(z)));
+/** The closest view that holds every point inside the padding. */
+function fitView(points, w, h, p) {
+  for (let z = 16; ; z--) {
+    const xy = points.map(q => toWorld(q, z)),
+      xs = xy.map(q => q.x),
+      ys = xy.map(q => q.y),
+      [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    if ((x1 - x0 <= w - p.left - p.right && y1 - y0 <= h - p.top - p.bottom) || z <= 3)
+      return {
+        z,
+        c: toPlace(
+          { x: (x0 + x1) / 2 - (p.left - p.right) / 2, y: (y0 + y1) / 2 - (p.top - p.bottom) / 2 },
+          z
+        )
       };
-  const span = Math.max(
-      0.006,
-      ...pts.map(p => Math.max(Math.abs(p.lat - mid.lat) * 2.7, Math.abs(p.lng - mid.lng) * 2.7))
-    ),
-    at = p => ({ x: 50 + ((p.lng - mid.lng) / span) * 100, y: 50 - ((p.lat - mid.lat) / span) * 100 });
+  }
+}
+/** Drag to move, buttons to zoom, a tap to drop the pin. Needs nothing but pictures, so it works on any phone. */
+function TileMap({ center, zoom, markers, route, onPick, pad, follow, touched, refit }) {
+  const box = useRef(null),
+    drag = useRef(null),
+    [size, setSize] = useState(null),
+    [view, setView] = useState(() => ({ z: zoomIn(zoom), c: center })),
+    [moving, setMoving] = useState(false),
+    [tiles, setTiles] = useState({ ok: 0, bad: 0 });
+  useEffect(() => {
+    const el = box.current,
+      look = new ResizeObserver(() => el.clientWidth && setSize({ w: el.clientWidth, h: el.clientHeight }));
+    look.observe(el);
+    return () => look.disconnect();
+  }, []);
+  const pins = markers.filter(m => Number.isFinite(m.lat)),
+    seen = [...pins, ...(route || []).map(([lng, lat]) => ({ lat, lng }))],
+    key = seen.map(q => `${q.lat.toFixed(4)},${q.lng.toFixed(4)}`).join();
+  useEffect(() => {
+    if (onPick || !follow || touched.current || !size || !seen.length) return;
+    setView(fitView(seen, size.w, size.h, roomy(pad, box.current)));
+  }, [key, size?.w, size?.h, follow, refit]);
+  useEffect(() => {
+    if (onPick && center) setView(v => (km(v.c, center) > 0.004 ? { ...v, c: center } : v));
+  }, [center?.lat, center?.lng]);
+
+  const zoomBy = step => () => {
+    touched.current = true;
+    setView(v => ({ ...v, z: zoomIn(v.z + step) }));
+  };
+  const down = e => {
+    if (e.button > 0 || e.target.closest("button, a")) return;
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, from: toWorld(view.c, view.z), z: view.z };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const move = e => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x,
+      dy = e.clientY - d.y;
+    if (!d.c && Math.hypot(dx, dy) < 5) return;
+    if (!d.c) {
+      setMoving(true);
+      touched.current = true;
+    }
+    d.c = toPlace({ x: d.from.x - dx, y: d.from.y - dy }, d.z);
+    setView({ z: d.z, c: d.c });
+  };
+  const up = e => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    setMoving(false);
+    if (!onPick) return;
+    if (d.c) return void onPick(d.c);
+    const r = box.current.getBoundingClientRect(),
+      c = toPlace(
+        { x: d.from.x + e.clientX - r.left - r.width / 2, y: d.from.y + e.clientY - r.top - r.height / 2 },
+        d.z
+      );
+    setView({ z: d.z, c });
+    onPick(c);
+  };
+
+  const z = view.z,
+    mid = size && view.c ? toWorld(view.c, z) : null,
+    left = mid ? mid.x - size.w / 2 : 0,
+    top = mid ? mid.y - size.h / 2 : 0,
+    at = q => {
+      const w = toWorld(q, z);
+      return { x: w.x - left, y: w.y - top };
+    },
+    pictures = [];
+  if (mid)
+    for (let ty = Math.floor(top / TILE); ty <= Math.floor((top + size.h) / TILE); ty++)
+      if (ty >= 0 && ty < 2 ** z)
+        for (let tx = Math.floor(left / TILE); tx <= Math.floor((left + size.w) / TILE); tx++)
+          pictures.push({
+            key: `${z}/${tx}/${ty}`,
+            src: `${OSM}/${z}/${((tx % 2 ** z) + 2 ** z) % 2 ** z}/${ty}.png`,
+            x: tx * TILE - left,
+            y: ty * TILE - top
+          });
   return (
     <div
-      className="map-plain"
-      style={inset}
-      onClick={e => {
-        if (!onPick) return;
-        const r = e.currentTarget.getBoundingClientRect();
-        onPick({
-          lat: mid.lat - ((e.clientY - r.top) / r.height - 0.5) * span,
-          lng: mid.lng + ((e.clientX - r.left) / r.width - 0.5) * span
-        });
-      }}
+      ref={box}
+      className={`map-plain map-tiles${moving ? " moving" : ""}`}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onDoubleClick={zoomBy(1)}
     >
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-        {route && (
-          <polyline
-            points={route
-              .map(([lng, lat]) => {
-                const p = at({ lat, lng });
-                return `${p.x},${p.y}`;
-              })
-              .join(" ")}
-          />
-        )}
-      </svg>
-      {markers
-        .filter(m => Number.isFinite(m.lat))
-        .map(m => {
-          const p = at(m);
+      {pictures.map(p => (
+        <img
+          key={p.key}
+          src={p.src}
+          alt=""
+          draggable={false}
+          style={{ left: p.x, top: p.y }}
+          onLoad={() => setTiles(s => ({ ...s, ok: s.ok + 1 }))}
+          onError={() => setTiles(s => ({ ...s, bad: s.bad + 1 }))}
+        />
+      ))}
+      {size && (
+        <svg viewBox={`0 0 ${size.w} ${size.h}`} aria-hidden>
+          {route && (
+            <polyline
+              points={route
+                .map(([lng, lat]) => {
+                  const q = at({ lat, lng });
+                  return `${q.x},${q.y}`;
+                })
+                .join(" ")}
+            />
+          )}
+        </svg>
+      )}
+      {mid &&
+        pins.map(m => {
+          const q = at(m);
           return (
-            <div key={m.id} className={`pin ${m.kind}`} style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+            <div key={m.id} className={`pin ${m.kind}`} style={{ left: q.x, top: q.y }}>
               <i>
                 <svg
                   viewBox="0 0 24 24"
@@ -374,6 +484,20 @@ function PlainMap({ markers, route, center, onPick, pad }) {
             </div>
           );
         })}
+      <div className="map-zoom">
+        <button type="button" aria-label="Zoom in" onClick={zoomBy(1)}>
+          +
+        </button>
+        <button type="button" aria-label="Zoom out" onClick={zoomBy(-1)}>
+          −
+        </button>
+      </div>
+      <a className="map-attr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
+        © OpenStreetMap
+      </a>
+      {onPick && tiles.bad >= 4 && !tiles.ok && (
+        <p className="map-note">Streets couldn&apos;t load. Tap to move the pin, or search for your area.</p>
+      )}
     </div>
   );
 }

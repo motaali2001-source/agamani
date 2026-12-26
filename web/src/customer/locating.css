@@ -71,3 +71,81 @@
     opacity: 0;
   }
 }
+
+/* address suggestions: they open with the third letter and fill in as answers come */
+.finds {
+  position: relative;
+}
+.finds > .row:first-child,
+.finds-wait {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.finds.busy::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--flame), transparent) no-repeat;
+  background-size: 35% 100%;
+  animation: finds-run 0.9s linear infinite;
+  z-index: 1;
+}
+.finds-ghost {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+}
+.finds-ghost + .finds-ghost {
+  box-shadow: 0 -1px 0 var(--line);
+}
+.finds-ghost > span {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+}
+.finds-ghost i {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+}
+.finds-ghost b {
+  display: block;
+  width: 72%;
+  height: 12px;
+  border-radius: 6px;
+}
+.finds-ghost b + b {
+  width: 46%;
+  height: 10px;
+}
+.finds-ghost i,
+.finds-ghost b {
+  background: linear-gradient(90deg, var(--mist) 30%, var(--line) 50%, var(--mist) 70%);
+  background-size: 300% 100%;
+  animation: finds-shine 1.2s ease-in-out infinite;
+}
+@keyframes finds-run {
+  from {
+    background-position: -40% 0;
+  }
+  to {
+    background-position: 140% 0;
+  }
+}
+@keyframes finds-shine {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finds.busy::before,
+  .finds-ghost i,
+  .finds-ghost b {
+    animation: none;
+  }
+}

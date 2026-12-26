@@ -91,7 +91,11 @@ export async function world({ db = null, now = NOON, preview = true } = {}) {
         w.codes[to] = code;
       }
     },
-    geo: { find: async () => [], name: async () => ({ label: "Station Road", area: "Panskura", full: "" }) }
+    geo: {
+      find: async () => [],
+      warm: async () => {},
+      name: async () => ({ label: "Station Road", area: "Panskura", full: "" })
+    }
   };
   forgetSettings(db);
   dropCatalog(db);

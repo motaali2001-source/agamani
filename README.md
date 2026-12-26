@@ -70,7 +70,7 @@ tools        Makes the icons and prepares the photos
 
 - **Riders must keep the app open.** A website can't share a phone's location while the screen is off or another app is in front. A Play Store version with background location would need a small native wrapper.
 - **Phone numbers aren't masked.** The customer and the rider see each other's number while the order is on its way, and not afterwards.
-- **Maps** use OpenStreetMap services that are free for light use. For busy days, set `GEOCODER_URL` to a paid search service and change the routing address in `web/src/shared/map.jsx`.
+- **Maps** use OpenStreetMap services that are free for light use: Photon suggests addresses as people type, Nominatim names the spot under a dropped pin (its rules allow one request a second and no search-as-you-type), and OpenStreetMap's own tiles stand in on phones that can't draw the street map. For busy days, set `PLACE_SEARCH_URL` to your own Photon, `GEOCODER_URL` to a paid search service, and change the routing address in `web/src/shared/map.jsx`.
 - **Size.** Menus are held in memory for a few seconds at a time, which suits a town with a few hundred restaurants.
 - **Photos** are kept in the database until Vercel Blob is connected. Connect it once there are more than a few dozen.
 

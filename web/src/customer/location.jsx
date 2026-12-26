@@ -13,39 +13,78 @@ const ICON = { Home, Work: Briefcase },
   iconOf = label => ICON[label] || MapPin;
 export const addressText = a => [a.line, a.landmark, a.area].filter(Boolean).join(", ");
 
+// What each search found, kept while the app is open, so going back over letters is instant.
+const finds = new Map();
+const keep = (term, list) => {
+  finds.set(term, list);
+  if (finds.size > 80) finds.delete(finds.keys().next().value);
+};
+/** Places from the last answer that still fit what's typed now, shown until the new answer comes. */
+const stillFit = (list, typed) => {
+  const words = typed.split(/[\s,]+/).filter(Boolean);
+  return list.filter(p => {
+    const text = `${p.label} ${p.full}`.toLowerCase();
+    return words.every(w => text.includes(w));
+  });
+};
+
 /** Where should food go: this place, a saved address, or a search. */
 export function PlacesSheet() {
   const { asking, closePlaces, boot, setBoot, chooseSpot, user, spot, settings } = useStore(),
     say = useSay(),
     [q, setQ] = useState(""),
-    term = useDebounced(q.trim(), 450),
-    [found, setFound] = useState(null),
+    typed = q.trim().replace(/\s+/g, " ").toLowerCase(),
+    term = useDebounced(typed, 200),
+    [answer, setAnswer] = useState(null),
+    [asked, setAsked] = useState(""),
     [edit, setEdit] = useState(null),
     [pin, setPin] = useState(null),
     [finding, setFinding] = useState(false),
     [lost, setLost] = useState(""),
-    turn = useRef(0);
+    turn = useRef(0),
+    warmed = useRef(false);
   const open = asking.place;
   useEffect(() => {
     if (open) {
       setQ("");
-      setFound(null);
+      setAnswer(null);
       setLost("");
+      warmed.current = false;
       mapCode().then(m => m.warmMap()); // the map is usually the next thing they see
     }
   }, [open]);
   useEffect(() => {
-    if (term.length < 3) return void setFound(null);
+    if (term.length < 3) return void setAsked("");
+    if (finds.has(term)) {
+      setAnswer({ term, list: finds.get(term) });
+      return void setAsked("");
+    }
     let on = true;
-    setFound("wait");
+    setAsked(term);
     api
       .get(`/geo${query({ q: term })}`)
-      .then(r => on && setFound(r.results))
-      .catch(() => on && setFound([]));
+      .then(r => {
+        keep(term, r.results);
+        if (on) setAnswer({ term, list: r.results });
+      })
+      .catch(() => on && setAnswer({ term, list: [] }))
+      .finally(() => on && setAsked(""));
     return () => {
       on = false;
     };
   }, [term]);
+  // Suggestions open with the third letter: places already found show at once, the rest as they come.
+  const searching = typed.length >= 3,
+    known = finds.get(typed),
+    waiting = searching && !known && (term !== typed || asked === typed),
+    shown = !searching ? [] : known || (answer ? stillFit(answer.list, typed) : []);
+  const typing = text => {
+    if (text && !warmed.current) {
+      warmed.current = true;
+      api.get("/geo?warm=1").catch(() => {});
+    }
+    setQ(text);
+  };
   /** The phone's position, then straight onto the map so the pin can be put on the right door. */
   const findMe = async () => {
     const mine = ++turn.current;
@@ -103,7 +142,8 @@ export function PlacesSheet() {
                 data-autofocus={!user || undefined}
                 type="search"
                 value={q}
-                onChange={e => setQ(e.target.value)}
+                onChange={e => typing(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && e.currentTarget.blur()}
                 placeholder="Area, street or landmark"
                 aria-label="Search for a place"
                 enterKeyHint="search"
@@ -115,26 +155,40 @@ export function PlacesSheet() {
               text={lost || "Most accurate outdoors"}
               onClick={findMe}
             />
-            {found === "wait" ? (
-              <p className="muted pad">Searching</p>
-            ) : found ? (
-              found.length ? (
-                found.map(p => (
+            {searching && (
+              <div className={`finds${waiting ? " busy" : ""}`} aria-busy={waiting} aria-live="polite">
+                {shown.map(p => (
                   <Row
-                    key={p.lat + p.full}
+                    key={`${p.lat},${p.lng},${p.label}`}
                     icon={MapPin}
                     title={p.label}
                     text={p.full}
                     onClick={() => start(p)}
                   />
-                ))
-              ) : (
-                <p className="muted pad">
-                  No place found. Try a nearby landmark, or move the pin on the map.
-                </p>
-              )
-            ) : null}
-            {!found && boot?.addresses.length > 0 && (
+                ))}
+                {waiting && !shown.length ? (
+                  <div className="finds-wait" role="status" aria-label="Searching">
+                    {[0, 1, 2].map(i => (
+                      <span key={i} className="finds-ghost">
+                        <i />
+                        <span>
+                          <b />
+                          <b />
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  !waiting &&
+                  !shown.length && (
+                    <p className="muted pad">
+                      No place found. Try a nearby landmark, or move the pin on the map.
+                    </p>
+                  )
+                )}
+              </div>
+            )}
+            {!searching && boot?.addresses.length > 0 && (
               <>
                 <h3 className="sub">Saved addresses</h3>
                 {boot.addresses.map(a => {
@@ -165,7 +219,7 @@ export function PlacesSheet() {
                 })}
               </>
             )}
-            {!found && (
+            {(!searching || (!waiting && !shown.length)) && (
               <Row
                 icon={MapPin}
                 title="Choose on the map"
