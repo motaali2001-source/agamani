@@ -12,6 +12,9 @@ export const MIN = 60e3,
   DAY = 864e5;
 export const NOON = Date.parse("2026-12-26T07:00:00Z"); // 12:30 pm in India, a Saturday
 export const HOME = { lat: 22.399, lng: 87.746 };
+/** The smallest real picture there is. */
+export const PIXEL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 export function fakeRazorpay() {
   const orders = {},
@@ -206,11 +209,12 @@ export async function world({ db = null, now = NOON, preview = true } = {}) {
   };
   w.rider = async (admin, name = "Sona Roy", at = { lat: 22.401, lng: 87.7455 }) => {
     const phone = "96000" + String(Math.floor(Math.random() * 1e5)).padStart(5, "0"),
-      r = await admin.ok("post", "/admin/riders", { name, phone });
+      r = await admin.ok("post", "/admin/riders", { name, phone, checked: true }); // papers seen in person
     const me = w.client();
     await me.ok("post", "/auth/password", { kind: "rider", phone, password: r.password });
     me.id = r.rider.id;
     me.at = spot => me.ok("post", "/ride/spot", { ...spot, acc: 10 });
+    await me.ok("post", "/ride/duty-photo", { data: PIXEL });
     await me.ok("post", "/ride/online", { on: true, ...at });
     return me;
   };

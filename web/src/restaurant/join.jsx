@@ -5,7 +5,8 @@ import { useAction, useStored } from "../shared/hooks.js";
 import { locate, wakeSound } from "../shared/device.js";
 import { PartnerSignIn } from "../shared/partner.jsx";
 import { Button, Field, Loader, Photo, Sheet, Switch, Wordmark, useSay } from "../shared/ui.jsx";
-import { CuisinePick, HoursEditor } from "./shop.jsx";
+import { HoursEditor } from "./hours.jsx";
+import { CuisinePick } from "./shop-sheets.jsx";
 
 const LiveMap = lazy(() => import("../shared/map.jsx").then(m => ({ default: m.LiveMap })));
 const PANSKURA = { lat: 22.3967, lng: 87.7447 };

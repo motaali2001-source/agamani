@@ -1,4 +1,5 @@
-import { DAY, MIN } from "../../../lib/core/util.js";
+import { DAY, MIN, ist } from "../../../lib/core/util.js";
+import { PAPERS, papersFor } from "../../../lib/core/papers.js";
 import { newId, sha256 } from "../../../lib/core/crypto.js";
 import { makeBill, priceLine, restaurantShare, riderPay } from "../../../lib/core/pricing.js";
 import { DEFAULTS } from "../../../lib/core/settings.js";
@@ -49,15 +50,28 @@ export async function addPeople(db, now) {
     stars: 0,
     votes: 0,
     created: now - 60 * DAY,
-    data: { vehicle, plate: "WB 33 A 0000" }
+    data: {
+      vehicle,
+      plate: "WB 33 A 0000",
+      born: "1998-04-12",
+      home: "Practice lane, Panskura",
+      contact: "9000000001",
+      contactName: "Practice Contact",
+      safety: now - 59 * DAY,
+      checkedAt: now - 58 * DAY,
+      graceTill: 0
+    }
   });
   for (const r of [
     rider("d_me", "Demo Rider", 22.3992, 87.7435, "Scooter"),
     rider("d_1", "Sona Practice", 22.4035, 87.7395, "Motorcycle"),
     rider("d_2", "Montu Practice", 22.3925, 87.7478, "Scooter"),
     rider("d_3", "Bapi Practice", 22.397, 87.752, "Electric scooter")
-  ])
+  ]) {
     await db.add("riders", r);
+    await papersOf(db, r, "ok", now - 58 * DAY, now);
+  }
+  await waiting(db, now);
   await db.add("users", {
     id: ROBOT_CUSTOMER.id,
     phone: "9000000000",
@@ -93,12 +107,157 @@ export async function addPeople(db, now) {
   await session(ROBOT_CUSTOMER.token, "user", ROBOT_CUSTOMER.id);
   await pastOrders(db, now);
 }
+/** A picture that is plainly not a real paper. */
+const drawing = (title, name) =>
+  btoa(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380"><rect width="600" height="380" fill="#e9eef7"/><rect x="34" y="96" width="140" height="180" rx="10" fill="#c3cde0"/><circle cx="104" cy="160" r="34" fill="#8b98b3"/><path d="M48 270c6-50 106-50 112 0z" fill="#8b98b3"/><g font-family="sans-serif" fill="#1b1b1f"><text x="34" y="58" font-size="30" font-weight="700">PRACTICE</text><text x="206" y="130" font-size="25">${title}</text><text x="206" y="172" font-size="25" font-weight="700">${name}</text></g></svg>`
+  );
+const NUMBER = { id: "4F2K", licence: "WB33 2020 0012345", rc: "WB 33 A 0000" };
+/** Every paper a rider needs, with a drawing for each side. */
+async function papersOf(db, r, state, at, now) {
+  for (const [i, kind] of papersFor(r.data.vehicle).entries()) {
+    const files = {};
+    for (const [side] of PAPERS[kind].sides) {
+      files[side] = `v_${r.id}_${kind}_${side}`;
+      await db.add("vault", {
+        id: files[side],
+        party: "rider",
+        who: r.id,
+        kind,
+        type: "image/svg+xml",
+        body: drawing(PAPERS[kind].title.replace(/&|<|>/g, ""), r.name),
+        created: at
+      });
+    }
+    await db.add("papers", {
+      id: `p_${r.id}_${kind}`,
+      party: "rider",
+      who: r.id,
+      kind,
+      state,
+      number: NUMBER[kind] || "",
+      expires: PAPERS[kind].expires ? now + (300 + i * 90) * DAY : 0,
+      by: state === "ok" ? "Owner" : "",
+      checked: state === "ok" ? at : 0,
+      created: at + i,
+      data: { files, ...(kind === "id" ? { type: "Voter ID" } : {}) }
+    });
+  }
+}
+/** One rider and one restaurant still to be approved, so the owner's panel has something to decide. */
+async function waiting(db, now) {
+  const r = {
+    id: "d_new",
+    name: "Rohit Practice",
+    phone: "9000000050",
+    pass: "",
+    status: "applied",
+    created: now - 5 * 60 * MIN,
+    data: {
+      vehicle: "Motorcycle",
+      plate: "WB 34 B 1122",
+      born: "2001-09-03",
+      home: "Practice road 4, Panskura",
+      contact: "9000000051",
+      contactName: "Practice Brother",
+      safety: now - 4 * 60 * MIN
+    }
+  };
+  await db.add("riders", r);
+  await papersOf(db, r, "checking", now - 3 * 60 * MIN, now);
+  await db.add("restaurants", {
+    id: "r_new",
+    slug: "practice-kitchen",
+    name: "Practice Kitchen",
+    phone: "9000000060",
+    pass: "",
+    status: "applied",
+    open: false,
+    veg: false,
+    lat: 22.3952,
+    lng: 87.7461,
+    created: now - 26 * 60 * MIN,
+    data: {
+      owner: "Practice Owner",
+      area: "School Ground, Panskura",
+      address: "Practice lane 2, School Ground",
+      cuisines: ["Rolls", "Chinese"],
+      hours: Array(7).fill([[660, 1320]]),
+      fssai: "10020042000000",
+      prep: 20,
+      cats: []
+    }
+  });
+  await db.add("vault", {
+    id: "v_new_fssai",
+    party: "resto",
+    who: "r_new",
+    kind: "fssai",
+    type: "image/svg+xml",
+    body: drawing("FSSAI certificate", "Practice Kitchen"),
+    created: now - 25 * 60 * MIN
+  });
+  await db.add("papers", {
+    id: "p_new_fssai",
+    party: "resto",
+    who: "r_new",
+    kind: "fssai",
+    state: "checking",
+    number: "10020042000000",
+    expires: now + 400 * DAY,
+    created: now - 25 * 60 * MIN,
+    data: { files: { front: "v_new_fssai" } }
+  });
+  await db.add("banners", {
+    id: "b_1",
+    active: true,
+    pos: 0,
+    created: now,
+    data: {
+      title: "Weekend biryani",
+      text: "From three kitchens near you",
+      cta: "See them",
+      link: "/on/Biryani",
+      photo: "/food/tall/mutton-biryani.webp",
+      tone: "red",
+      starts: 0,
+      ends: 0
+    }
+  });
+  await db.add("blasts", {
+    id: "n_1",
+    party: "user",
+    who: "Owner",
+    created: now - 2 * DAY,
+    data: {
+      title: "New kitchens this week",
+      body: "Two new places now deliver to you.",
+      url: "/",
+      phones: 0,
+      day: ist(now).date
+    }
+  });
+  await db.add("tickets", {
+    id: "t_1",
+    kind: "resto",
+    who: "r_handi",
+    topic: "A payout",
+    status: "open",
+    created: now - 90 * MIN,
+    updated: now - 90 * MIN,
+    data: {
+      name: "Handi Mahal",
+      code: "",
+      talk: [{ by: "them", text: "When does this week's payout come?", at: now - 90 * MIN }]
+    }
+  });
+}
 async function pastOrders(db, now) {
   const roll = dice(20261226),
     pick = list => list[Math.floor(roll() * list.length)],
     people = NAMES.map((name, i) => ({ id: `u_${i}`, name, area: PLACES[i % PLACES.length], orders: 0 })),
     crew = new Map(ROBOT_RIDERS.map(id => [id, { trips: 0, stars: 0, votes: 0 }])),
-    shops = await db.all("restaurants", {}),
+    shops = await db.all("restaurants", { status: "live" }),
     items = await db.all("items", {});
   const rows = { orders: [], reviews: [], ledger: [] },
     sold = new Map(),

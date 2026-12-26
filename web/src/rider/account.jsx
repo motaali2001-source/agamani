@@ -1,24 +1,21 @@
 import { useEffect, useState } from "react";
-import { Bell, Camera, HelpCircle, IdCard, KeyRound, LogOut, Trash2, Wallet } from "lucide-react";
+import { BadgeCheck, Bell, Bike, HelpCircle, KeyRound, LogOut, Trash2 } from "lucide-react";
+import { count, day } from "../../../lib/core/util.js";
 import { api } from "../shared/api.js";
 import { useAction } from "../shared/hooks.js";
 import { pushState, turnOnPush } from "../shared/device.js";
 import { PartnerHelp, signOut } from "../shared/partner.jsx";
-import { usePhoto } from "../shared/photo.jsx";
-import { Button, Chip, Field, Photo, Rating, Row, Sheet, useSay } from "../shared/ui.jsx";
+import { Button, Chip, Field, Photo, Rating, Row, Sheet, Strip, Tag, useSay } from "../shared/ui.jsx";
 import { useRide } from "./store.jsx";
+import { Steps } from "./steps.jsx";
+// Who the rider is, where their papers stand, and this phone.
 
 export function AccountPage() {
-  const { rider: r, boot, setRider } = useRide(),
+  const { rider: r, boot } = useRide(),
     say = useSay(),
     [sheet, setSheet] = useState(""),
     [push, setPush] = useState(pushState()),
-    close = () => setSheet(""),
-    face = usePhoto(async photo => setRider((await api.post("/ride/profile", { photo })).rider), {
-      capture: "user",
-      width: 400,
-      ratio: 1
-    });
+    close = () => setSheet("");
   const notify = async () => {
     try {
       await turnOnPush("/ride", boot.push);
@@ -32,7 +29,7 @@ export function AccountPage() {
     if (
       !(await say.confirm({
         title: "Delete your rider account?",
-        text: "Your papers, number and photo are erased. Payout records are kept without them, as tax law asks.",
+        text: "Your papers, number and photos are erased. Payout records are kept without them, as tax law asks.",
         yes: "Delete for good",
         danger: true
       }))
@@ -48,34 +45,40 @@ export function AccountPage() {
   return (
     <main className="plain">
       <section className="who">
-        <button type="button" onClick={face.choose} aria-label="Change your photo">
-          {r.photo ? <Photo src={r.photo} /> : <span>{r.name[0]}</span>}
-          <i>
-            <Camera size={15} aria-hidden />
-          </i>
-        </button>
-        {face.input}
+        {r.photo ? <Photo src={r.photo} /> : <span className="who-letter">{r.name[0]}</span>}
         <div>
           <h1>{r.name}</h1>
           <p>
             {r.vehicle}
             {r.plate && `, ${r.plate}`}
           </p>
-          <Rating value={r.rating} votes={r.votes || undefined} />
+          <span className="wrap">
+            <Rating value={r.rating} votes={r.votes || undefined} />
+            {r.checked && (
+              <Tag tone="good" icon={BadgeCheck}>
+                Papers checked
+              </Tag>
+            )}
+          </span>
         </div>
       </section>
+      {r.note && <Strip tone="warn">{r.note}</Strip>}
+      {r.graceTill > 0 && r.left > 0 && (
+        <Strip tone="warn">
+          <b>Send your papers by {day(r.graceTill)}</b> to keep riding. {count(r.left, "step")} left.
+        </Strip>
+      )}
       <section className="block list">
+        <h2>Papers and checks</h2>
+        <Steps />
+      </section>
+      <section className="block list">
+        <h2>Your account</h2>
         <Row
-          icon={IdCard}
-          title="Vehicle and licence"
-          text={r.licence || "Add your licence"}
-          onClick={() => setSheet("papers")}
-        />
-        <Row
-          icon={Wallet}
-          title="Payout account"
-          text={r.upi || "Add your UPI ID"}
-          onClick={() => setSheet("bank")}
+          icon={Bike}
+          title="Vehicle"
+          text={[r.vehicle, r.plate].filter(Boolean).join(", ")}
+          onClick={() => setSheet("vehicle")}
         />
         {push !== "none" && (
           <Row
@@ -83,15 +86,21 @@ export function AccountPage() {
             title="Notifications"
             text={
               push === "on"
-                ? "On"
+                ? "On for new orders"
                 : push === "blocked"
                   ? "Blocked in your browser settings"
                   : "Hear about orders with the screen off"
             }
             onClick={push === "off" ? notify : undefined}
+            end={push === "on" ? <Tag tone="good">On</Tag> : undefined}
           />
         )}
-        <Row icon={HelpCircle} title="Help" onClick={() => setSheet("help")} />
+        <Row
+          icon={HelpCircle}
+          title="Help"
+          text="Write to support or call"
+          onClick={() => setSheet("help")}
+        />
         <Row icon={KeyRound} title="Change password" onClick={() => setSheet("password")} />
         <Row
           icon={LogOut}
@@ -102,54 +111,25 @@ export function AccountPage() {
         />
         <Row icon={Trash2} title="Delete account" danger onClick={leave} />
       </section>
-      <EditSheet
-        open={sheet === "papers"}
-        onClose={close}
-        title="Vehicle and licence"
-        fields={["vehicle", "plate", "licence", "contact"]}
-      />
-      <EditSheet open={sheet === "bank"} onClose={close} title="Payout account" fields={["upi"]} />
-      <EditSheet
-        open={sheet === "password"}
-        onClose={close}
-        title="Change password"
-        fields={["old", "password"]}
-      />
+      <VehicleSheet open={sheet === "vehicle"} onClose={close} />
+      <PasswordSheet open={sheet === "password"} onClose={close} />
       <Sheet open={sheet === "help"} onClose={close} title="Help" tall>
         <PartnerHelp
           prefix="/ride"
           brand={boot.brand}
-          topics={["My payout", "Cash deposit", "An order", "A customer", "A restaurant", "The app"]}
+          topics={["My papers", "My payout", "Cash deposit", "An order", "A restaurant", "The app"]}
         />
       </Sheet>
     </main>
   );
 }
-const LABEL = {
-  vehicle: ["Vehicle"],
-  plate: ["Number plate", { maxLength: 14, autoCapitalize: "characters" }],
-  licence: ["Driving licence number", { maxLength: 20, autoCapitalize: "characters" }],
-  contact: ["Emergency contact number", { type: "tel", inputMode: "numeric" }],
-  upi: [
-    "UPI ID",
-    {
-      placeholder: "name@okbank",
-      autoCapitalize: "none",
-      note: "Payouts are sent here. We never ask for a PIN or OTP."
-    }
-  ],
-  old: ["Current password", { type: "password", autoComplete: "current-password" }],
-  password: [
-    "New password",
-    { type: "password", autoComplete: "new-password", note: "At least 8 characters" }
-  ]
-};
-function EditSheet({ open, onClose, title, fields }) {
+function VehicleSheet({ open, onClose }) {
   const { rider, boot, setRider } = useRide(),
     say = useSay(),
-    [v, setV] = useState({});
+    [v, setV] = useState({ vehicle: "", plate: "" }),
+    motor = ["Scooter", "Motorcycle"].includes(v.vehicle);
   useEffect(() => {
-    if (open) setV(Object.fromEntries(fields.map(f => [f, rider[f] || ""])));
+    if (open) setV({ vehicle: rider.vehicle, plate: rider.plate });
   }, [open]);
   const save = useAction(async () => {
     setRider((await api.post("/ride/profile", v)).rider);
@@ -160,38 +140,83 @@ function EditSheet({ open, onClose, title, fields }) {
     <Sheet
       open={open}
       onClose={onClose}
-      title={title}
+      title="Your vehicle"
       foot={
-        <Button wide busy={save.busy} onClick={save.run}>
+        <Button
+          wide
+          busy={save.busy}
+          disabled={!v.vehicle || (motor && v.plate.length < 6)}
+          onClick={save.run}
+        >
           Save
         </Button>
       }
     >
       <div className="form">
-        {fields.map(f =>
-          f === "vehicle" ? (
-            <div key={f} className="wrap" role="group" aria-label="Vehicle">
-              {boot.vehicles.map(x => (
-                <Chip key={x} on={v.vehicle === x} onClick={() => setV({ ...v, vehicle: x })}>
-                  {x}
-                </Chip>
-              ))}
-            </div>
-          ) : (
-            <Field
-              key={f}
-              label={LABEL[f][0]}
-              {...LABEL[f][1]}
-              value={v[f] || ""}
-              onChange={e => setV({ ...v, [f]: e.target.value })}
-            />
-          )
+        <div className="wrap" role="group" aria-label="Vehicle">
+          {boot.vehicles.map(x => (
+            <Chip key={x} on={v.vehicle === x} onClick={() => setV({ ...v, vehicle: x })}>
+              {x}
+            </Chip>
+          ))}
+        </div>
+        {motor && (
+          <Field
+            label="Number plate"
+            value={v.plate}
+            onChange={e => setV({ ...v, plate: e.target.value.toUpperCase() })}
+            maxLength={14}
+            autoCapitalize="characters"
+            placeholder="WB 33 A 1234"
+            error={save.error?.message}
+          />
         )}
-        {save.error && (
-          <p className="error" role="alert">
-            {save.error.message}
-          </p>
+        {rider.status === "live" && v.vehicle !== rider.vehicle && (
+          <Strip tone="warn">
+            The papers for a new vehicle have to be checked before you can go on duty again.
+          </Strip>
         )}
+      </div>
+    </Sheet>
+  );
+}
+function PasswordSheet({ open, onClose }) {
+  const [v, setV] = useState({ old: "", password: "" }),
+    say = useSay(),
+    save = useAction(async () => {
+      await api.post("/ride/profile", v);
+      setV({ old: "", password: "" });
+      onClose();
+      say.toast("Password changed");
+    });
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Change password"
+      foot={
+        <Button wide busy={save.busy} disabled={v.password.length < 8} onClick={save.run}>
+          Change password
+        </Button>
+      }
+    >
+      <div className="form">
+        <Field
+          label="Current password"
+          type="password"
+          autoComplete="current-password"
+          value={v.old}
+          onChange={e => setV({ ...v, old: e.target.value })}
+          error={save.error?.message}
+        />
+        <Field
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          value={v.password}
+          onChange={e => setV({ ...v, password: e.target.value })}
+          note="At least 8 characters"
+        />
       </div>
     </Sheet>
   );

@@ -9,6 +9,7 @@ import { AccountPage } from "./account.jsx";
 import { Join } from "./join.jsx";
 import { MoneyPage } from "./money.jsx";
 import { RidePage } from "./ride.jsx";
+import { StartPage } from "./steps.jsx";
 
 const Dock = lazy(() => import("../demo/Dock.jsx"));
 const TABS = [
@@ -18,9 +19,9 @@ const TABS = [
 ];
 function Screens() {
   const { path, go } = useRouter(),
-    { boot, error, refresh, live } = useRide(),
+    { boot, rider, error, refresh, live } = useRide(),
     online = useOnline(),
-    [, , , Page] = TABS.find(t => t[0] === path) || TABS[0];
+    at = TABS.find(t => t[0] === path) || TABS[0];
   if (!boot)
     return error?.code === "sign_in" ? (
       <Join onDone={refresh} />
@@ -29,6 +30,9 @@ function Screens() {
     ) : (
       <Loader />
     );
+  // Someone who has only applied sees what is left to send where the map will be.
+  const Page = at[0] === "/" && rider.status === "applied" ? StartPage : at[3],
+    todo = rider.left > 0 || rider.steps.some(s => s.soon);
   return (
     <div className="rider-app">
       {isDemo() && (
@@ -47,13 +51,14 @@ function Screens() {
           <button
             key={to}
             type="button"
-            className={cx(path === to && "on")}
-            aria-current={path === to ? "page" : undefined}
+            className={cx(at[0] === to && "on")}
+            aria-current={at[0] === to ? "page" : undefined}
             onClick={() => path !== to && go(to, { replace: path !== "/" && to !== "/" })}
           >
-            <Icon size={23} aria-hidden />
+            <Icon size={24} aria-hidden />
             <span>{name}</span>
             {to === "/" && live?.asks.length > 0 && <i>1</i>}
+            {to === "/account" && todo && rider.status === "live" && <i aria-label="Something to send">!</i>}
           </button>
         ))}
       </nav>

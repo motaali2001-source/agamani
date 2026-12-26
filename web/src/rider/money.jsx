@@ -1,17 +1,19 @@
 import { useState } from "react";
-import { Banknote, Wallet } from "lucide-react";
+import { Landmark, Wallet } from "lucide-react";
 import { DAYS, day, fromIstDate, inr, ist, when, count } from "../../../lib/core/util.js";
 import { api } from "../shared/api.js";
 import { useLoad } from "../shared/hooks.js";
 import { Bars, shortRupees } from "../shared/charts.jsx";
-import { Bones, Chip, Empty, Failed } from "../shared/ui.jsx";
+import { BankSheet, payTo } from "../shared/bank.jsx";
+import { Bones, Chip, Empty, Failed, Figures, Row } from "../shared/ui.jsx";
 import { useRide } from "./store.jsx";
 
 const KIND = { trip: "Trip", tip: "Tip", bonus: "Daily bonus", refund: "Adjustment" };
 export function MoneyPage() {
   const [days, setDays] = useState(7),
+    [bank, setBank] = useState(false),
     { data: d, error, refresh } = useLoad(`ride-earn${days}`, () => api.get(`/ride/earn?days=${days}`)),
-    { rider } = useRide();
+    { rider, setRider } = useRide();
   if (!d)
     return (
       <main className="plain">
@@ -21,6 +23,19 @@ export function MoneyPage() {
   const full = d.cash / d.cashLimit;
   return (
     <main className="plain">
+      <section className="due">
+        <small>To be paid to you</small>
+        <strong>{inr(d.due)}</strong>
+        <span>{payTo(rider) ? `into ${payTo(rider)}` : "Add where to pay you below"}</span>
+      </section>
+      <section className="block list">
+        <Row
+          icon={Landmark}
+          title="Where you get paid"
+          text={payTo(rider) || "Add your bank account or UPI ID"}
+          onClick={() => setBank(true)}
+        />
+      </section>
       <div className="wrap">
         {[
           [1, "Today"],
@@ -40,6 +55,7 @@ export function MoneyPage() {
         <section className="block">
           <h2>Day by day</h2>
           <Bars
+            key={days}
             title="Earnings by day"
             rows={d.daily.map(x => {
               const t = fromIstDate(x.day);
@@ -55,29 +71,15 @@ export function MoneyPage() {
           />
         </section>
       )}
-      <dl className="facts">
-        <div>
-          <dt>Trip pay</dt>
-          <dd>{inr(d.trip)}</dd>
-        </div>
-        <div>
-          <dt>Tips</dt>
-          <dd>{inr(d.tip)}</dd>
-        </div>
-        <div>
-          <dt>Bonuses</dt>
-          <dd>{inr(d.bonus)}</dd>
-        </div>
-        <div>
-          <dt>To be paid to you</dt>
-          <dd>{inr(d.due)}</dd>
-        </div>
-      </dl>
+      <Figures
+        list={[
+          ["Trip pay", inr(d.trip)],
+          ["Tips", inr(d.tip)],
+          ["Bonuses", inr(d.bonus)]
+        ]}
+      />
       <section className="block">
-        <h2>
-          <Banknote size={20} aria-hidden />
-          Cash you&apos;re holding
-        </h2>
+        <h2>Cash you&apos;re holding</h2>
         <div className="between">
           <strong className="big">{inr(d.cash)}</strong>
           <small>limit {inr(d.cashLimit)}</small>
@@ -91,7 +93,6 @@ export function MoneyPage() {
             : "Hand it in at the office, or it comes off your next payout."}
         </p>
       </section>
-      {!rider.upi && <p className="note-box">Add your UPI ID under Account, so payouts can reach you.</p>}
       {d.payouts.length > 0 && (
         <section className="block">
           <h2>Payouts</h2>
@@ -99,7 +100,9 @@ export function MoneyPage() {
             <div key={p.id} className="money-row">
               <span>
                 <b>{day(p.at)}</b>
-                <small>{p.status === "paid" ? `Paid${p.ref ? `, ref ${p.ref}` : ""}` : "On its way"}</small>
+                <small>
+                  {p.status === "paid" ? `Paid${p.ref ? `, ref ${p.ref}` : ""}` : "Being sent to you"}
+                </small>
               </span>
               <strong>{inr(p.amount)}</strong>
             </div>
@@ -126,6 +129,12 @@ export function MoneyPage() {
           <Empty icon={Wallet} title="Nothing yet" text="Each trip, tip and bonus is listed here." />
         )}
       </section>
+      <BankSheet
+        open={bank}
+        onClose={() => setBank(false)}
+        value={rider}
+        onSave={async body => setRider((await api.post("/ride/profile", body)).rider)}
+      />
     </main>
   );
 }

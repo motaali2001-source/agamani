@@ -135,6 +135,7 @@ export function RideStore({ children }) {
       gps,
       away,
       inTown,
+      setBoot,
       setRider: rider => setBoot(b => ({ ...b, rider })),
       setOnlineNow: rider => {
         setBoot(b => ({ ...b, rider }));

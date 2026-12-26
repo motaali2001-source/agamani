@@ -1,0 +1,137 @@
+/* pictures of papers */
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.sides.one {
+  grid-template-columns: 1fr;
+}
+.sides.upright {
+  grid-template-columns: minmax(0, 210px);
+  justify-content: center;
+}
+.side {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  aspect-ratio: 1.5;
+  padding: 10px;
+  border: 2px dashed var(--edge);
+  border-radius: 18px;
+  background: var(--mist);
+  color: var(--ink-2);
+  text-align: center;
+  overflow: hidden;
+}
+.upright .side {
+  aspect-ratio: 0.8;
+}
+.side.has {
+  padding: 0;
+  border: 0;
+}
+.side img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.side > span {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  background: var(--leaf);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.private {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #e7e8ec;
+  color: var(--ink-2);
+}
+button.private {
+  width: 100%;
+  aspect-ratio: 1.5;
+}
+.private img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.private > span:not(.spinner) {
+  position: absolute;
+  left: 7px;
+  bottom: 7px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: rgb(18 18 21 / 0.78);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+}
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: #121215;
+  color: #fff;
+  animation: fade 0.18s;
+}
+.viewer header {
+  display: flex;
+  align-items: center;
+  padding: calc(8px + var(--safe-t)) 8px 8px 18px;
+}
+.viewer h2 {
+  flex: 1;
+  font-size: 19px;
+}
+.viewer footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 14px calc(14px + var(--safe-b));
+}
+.viewer footer .icon-btn:disabled {
+  opacity: 0.3;
+}
+.viewer-pic {
+  overflow: auto;
+  display: grid;
+  cursor: zoom-in;
+}
+.viewer-pic .private {
+  background: none;
+  border-radius: 0;
+  color: #fff;
+  overflow: visible;
+}
+.viewer-pic .private img {
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform 0.2s;
+}
+.viewer-pic.near {
+  cursor: zoom-out;
+}
+.viewer-pic.near .private {
+  width: 220%;
+  height: 220%;
+}

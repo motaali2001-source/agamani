@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { api } from "../shared/api.js";
-import { usePoll } from "../shared/hooks.js";
+import { usePoll, useStored } from "../shared/hooks.js";
 import { chime, hush, ring, stayAwake } from "../shared/device.js";
+import { useSay } from "../shared/ui.jsx";
+import { PRINT, printTicket } from "./print.js";
 // The restaurant app's shared state: the shop, its menu, and the live orders, checked every few seconds.
 
 const Ctx = createContext(null);
@@ -11,7 +13,11 @@ export function ShopStore({ children }) {
   const [boot, setBoot] = useState(null),
     [error, setError] = useState(null),
     [live, setLive] = useState(null),
-    known = useRef(new Map());
+    [prefs, setPrefs] = useStored("ag-printer", PRINT), // this phone's own printing choices
+    known = useRef(null), // what each order looked like the last time, to notice what is new
+    say = useSay();
+  const settings = useRef(prefs);
+  settings.current = { ...PRINT, ...prefs };
   const refresh = useCallback(async () => {
     try {
       const b = await api.get("/shop/boot");
@@ -26,16 +32,43 @@ export function ShopStore({ children }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+  const print = useCallback(o => printTicket(o, settings.current), []);
+
+  /** Sounds and prints whatever arrived since the last look. */
+  const notice = useCallback(
+    orders => {
+      const before = known.current,
+        now = new Map();
+      for (const o of orders) {
+        const said = o.messages.filter(m => m.from !== "resto").length,
+          was = before?.get(o.id);
+        now.set(o.id, { stage: o.stage, said });
+        if (!before) continue; // the first look: nothing is news
+        if (!was && o.auto && o.status === "preparing") {
+          for (const wait of [0, 1300, 2600]) setTimeout(() => chime("order"), wait);
+          say.toast(`${o.code} was accepted for you`, { ms: 5000 });
+          if (settings.current.auto) print(o);
+        }
+        if (was && was.stage !== o.stage && o.stage === "at_shop") chime("ping");
+        if (was && said > was.said) {
+          const m = o.messages.at(-1);
+          chime("ping");
+          say.toast(
+            `${o.code}, ${m.from === "user" ? o.customer : m.from === "rider" ? "rider" : "Agamani"}: ${m.text}`,
+            { ms: 7000 }
+          );
+        }
+      }
+      known.current = now;
+    },
+    [print, say]
+  );
   const look = useCallback(async () => {
     const l = await api.get("/shop/live");
-    for (const o of l.orders) {
-      const was = known.current.get(o.id);
-      if (was && was !== o.stage && o.stage === "at_shop") chime("ping");
-      known.current.set(o.id, o.stage);
-    }
+    notice(l.orders);
     setLive({ ...l, skew: l.now - Date.now() });
     return l;
-  }, []);
+  }, [notice]);
   useEffect(() => {
     if (boot) look().catch(() => {});
   }, [!!boot, look]);
@@ -51,16 +84,19 @@ export function ShopStore({ children }) {
   }, [waiting]);
   useEffect(() => (busy ? stayAwake() : undefined), [busy]);
 
-  const setShop = shop => setBoot(b => ({ ...b, shop }));
-  const setItem = (item, gone = false) =>
-    setBoot(b => ({
-      ...b,
-      menu: gone
-        ? b.menu.filter(i => i.id !== item.id)
-        : b.menu.some(i => i.id === item.id)
-          ? b.menu.map(i => (i.id === item.id ? item : i))
-          : [...b.menu, item]
-    }));
+  const setShop = shop => setBoot(b => ({ ...b, shop })),
+    setMenu = next => setBoot(b => ({ ...b, menu: typeof next === "function" ? next(b.menu) : next }));
+  /** Puts changed dishes back in their places; new ones go to the end. */
+  const setItems = items =>
+    setMenu(menu => {
+      const by = new Map(items.map(i => [i.id, i])),
+        next = menu.map(i => {
+          const n = by.get(i.id);
+          by.delete(i.id);
+          return n || i;
+        });
+      return [...next, ...by.values()];
+    });
   /** Does something to an order and shows the answer straight away. */
   const act = useCallback(
     async (id, what, body) => {
@@ -69,12 +105,13 @@ export function ShopStore({ children }) {
         ...l,
         orders: ["cancelled", "delivered"].includes(order.status)
           ? l.orders.filter(o => o.id !== id)
-          : l.orders.map(o => (o.id === id ? order : o))
+          : l.orders.map(o => (o.id === id ? { ...order, orders: o.orders } : o))
       }));
+      if (what === "accept" && settings.current.auto) print(order);
       look().catch(() => {});
       return order;
     },
-    [look]
+    [look, print]
   );
   return (
     <Ctx.Provider
@@ -83,13 +120,19 @@ export function ShopStore({ children }) {
         error,
         refresh,
         shop: boot?.shop,
+        me: boot?.me,
+        can: duty => !!boot?.me.can.includes(duty),
         menu: boot?.menu || [],
         live,
         look,
         act,
         setShop,
-        setItem,
-        setBoot
+        setMenu,
+        setItems,
+        setBoot,
+        prefs: settings.current,
+        setPrefs,
+        print
       }}
     >
       {children}

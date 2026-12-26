@@ -21,6 +21,7 @@ import {
   Minus,
   Plus,
   ReceiptText,
+  Search,
   ShoppingBag,
   Star,
   UtensilsCrossed,
@@ -237,6 +238,102 @@ export function Segmented({ value, onChange, options, label }) {
     </div>
   );
 }
+/** The same choice as a Segmented, drawn as separate solid buttons that can scroll sideways. Used for lists with counts. */
+export function Lanes({ value, onChange, options, label }) {
+  return (
+    <div className="lanes" role="radiogroup" aria-label={label}>
+      {options.map(([v, text, count]) => (
+        <button
+          type="button"
+          key={v}
+          role="radio"
+          aria-checked={v === value}
+          onClick={e => {
+            buzz();
+            e.currentTarget.scrollIntoView({ block: "nearest", inline: "center" });
+            onChange(v);
+          }}
+        >
+          {text}
+          {count > 0 && <em>{count}</em>}
+        </button>
+      ))}
+    </div>
+  );
+}
+/** One control in a grid of them: an icon over a word. `on` lights it up, `badge` counts something waiting behind it. */
+export const Tile = ({ icon: Icon, children, on, badge, note, ...rest }) => (
+  <button type="button" className={cx("tile", on && "on")} aria-pressed={on} {...rest}>
+    <Icon size={23} aria-hidden />
+    <span>{children}</span>
+    {note && <small>{note}</small>}
+    {badge > 0 && <i>{badge}</i>}
+  </button>
+);
+/** Where something stands, in one or two words. tone: good, wait, bad, sky or red. */
+export const Tag = ({ tone = "", icon: Icon, children }) => (
+  <span className={cx("tag", tone)}>
+    {Icon && <Icon size={14} aria-hidden />}
+    {children}
+  </span>
+);
+/** A line of news across the page. Give it `onClick` and it becomes a button. */
+export const Strip = ({ tone = "", icon: Icon, onClick, children, end }) => {
+  const Box = onClick ? "button" : "div";
+  return (
+    <Box className={cx("strip", tone)} onClick={onClick} type={onClick ? "button" : undefined}>
+      {Icon && <Icon size={20} aria-hidden />}
+      <span>{children}</span>
+      {end || (onClick && <ChevronRight size={18} aria-hidden />)}
+    </Box>
+  );
+};
+export const Seek = ({ value, onChange, placeholder, label = placeholder, children, ...rest }) => (
+  <label className="seek">
+    <Search size={20} aria-hidden />
+    <input
+      type="search"
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      placeholder={placeholder}
+      aria-label={label}
+      autoComplete="off"
+      {...rest}
+    />
+    {children}
+  </label>
+);
+/** Numbers side by side. list: [label, value, note, tone]; empty ones are left out. */
+export const Figures = ({ list }) => (
+  <dl className="figures">
+    {list.filter(Boolean).map(([label, value, note, tone]) => (
+      <div key={label} className={tone}>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+        {note && <small>{note}</small>}
+      </div>
+    ))}
+  </dl>
+);
+/** Lines to choose one thing from, closing whatever they sit in. list: [value, text, note, danger] */
+export const Choices = ({ list, onPick, value }) =>
+  list.filter(Boolean).map(([v, text, note, danger]) => (
+    <button
+      key={String(v)}
+      type="button"
+      className={cx("jump-row", danger && "danger")}
+      onClick={() => {
+        buzz();
+        onPick(v);
+      }}
+    >
+      <span>
+        {text}
+        {note && <small>{note}</small>}
+      </span>
+      {value === v && <Check size={20} aria-hidden />}
+    </button>
+  ));
 export const Chip = ({ on, children, icon: Icon, ...rest }) => (
   <button
     type="button"
@@ -539,7 +636,7 @@ export const Empty = ({ icon: Icon, photo, title, text, children }) => (
 export const Failed = ({ error, retry }) => (
   <Empty title={error?.code === "offline" ? "No connection" : "This didn't load"} text={error?.message}>
     {retry && (
-      <Button kind="quiet" onClick={retry}>
+      <Button kind="line" onClick={retry}>
         Try again
       </Button>
     )}

@@ -51,6 +51,18 @@ test("older samples get their current names, keep their ratings, and are renamed
   const names = (await w.client().ok("get", `/home?${here}`)).cards.map(c => c.name);
   assert.ok(names.includes("The Thali Company") && names.includes("My own kitchen"));
 });
+test("samples from the last version gain what is new, and their ratings aren't counted twice", async () => {
+  const w = await world(),
+    before = await w.db.get("restaurants", "r_handi"),
+    { was: _w, marks: _m, ...plain } = (await w.db.get("items", "i_handi_3")).data;
+  await w.db.set("items", "i_handi_3", { data: plain, price: 21000 });
+  await w.db.set("settings", "main", { data: { samples: 2 } });
+  assert.equal(await ensureStart(w.db, w.now), true);
+  const after = await w.db.get("restaurants", "r_handi"),
+    dish = await w.db.get("items", "i_handi_3");
+  assert.deepEqual([after.stars, after.votes], [before.stars, before.votes]);
+  assert.deepEqual([dish.price, dish.data.was, dish.data.marks], [21000, 26900, ["chef"]]);
+});
 test("most samples are open at any hour, so the apps can be tried at night", async () => {
   const at3am = NOON - 9 * 3600e3,
     w = await world({ now: at3am }),

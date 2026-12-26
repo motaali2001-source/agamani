@@ -10,7 +10,7 @@ import { robots } from "./robots.js";
 // The whole server, running inside the browser. It is the same router and the same rules as the live site, with the data kept
 // in this browser's storage, so the apps can be tried before a database is connected. All open tabs share one world.
 
-const DATA = "ag-demo-data-3", // raise the number when the stored shape changes, so old demos start fresh
+const DATA = "ag-demo-data-4", // raise the number when the stored shape changes, so old demos start fresh
   STAMP = "ag-demo-stamp",
   JAR = "ag-demo-jar";
 const read = (key, other = null) => {
@@ -160,7 +160,7 @@ export async function request(method, path, body, as = null) {
     write(JAR, next);
   }
   await runAfter(out.after);
-  return { status: out.status, data: structuredClone(out.body) };
+  return { status: out.status, data: structuredClone(out.body), file: out.file };
 }
 async function call(method, path, body) {
   return alone(async () => {

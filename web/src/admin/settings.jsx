@@ -19,7 +19,7 @@ import {
   Switch,
   useSay
 } from "../shared/ui.jsx";
-import { OfferForm, newOffer, offerForEdit } from "../restaurant/shop.jsx";
+import { OfferForm, newOffer, offerForEdit } from "../restaurant/offers.jsx";
 import { useAdmin } from "./store.jsx";
 
 /* Each setting: [path, label, kind, note]. kind is money, number, text, phone or switch. */
