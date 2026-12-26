@@ -1,49 +1,121 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
-  BadgePercent,
   Bike,
   ChartNoAxesColumn,
+  ChevronLeft,
+  ClipboardCheck,
   Ellipsis,
+  Gauge,
+  History as Clock,
   LifeBuoy,
-  MapPinned,
+  Megaphone,
   ReceiptText,
+  Search,
   Settings,
   Star,
   Store,
+  UserCog,
   Users,
   WalletCards
 } from "lucide-react";
 import { api, isDemo } from "../shared/api.js";
 import { useAction } from "../shared/hooks.js";
-import { Router, useRouter } from "../shared/router.jsx";
-import { Button, Failed, Field, Guard, Loader, Logo, Messages, Sheet, cx } from "../shared/ui.jsx";
+import { Router, match, useRouter } from "../shared/router.jsx";
+import {
+  Button,
+  Empty,
+  Failed,
+  Field,
+  Guard,
+  IconButton,
+  Loader,
+  Logo,
+  Messages,
+  Segmented,
+  Sheet,
+  Tag,
+  Wordmark,
+  cx
+} from "../shared/ui.jsx";
 import { AdminStore, useAdmin } from "./store.jsx";
-import { LivePage } from "./live.jsx";
-import { OrderSheet, OrdersPage } from "./orders.jsx";
-import { CustomersPage, RidersPage, ShopsPage } from "./people.jsx";
-import { MoneyPage, ReportsPage } from "./money.jsx";
-import { HelpPage, OffersPage, ReviewsPage, SettingsPage } from "./settings.jsx";
+import { FindSheet } from "./find.jsx";
+import { TodayPage } from "./today.jsx";
+import { OrdersPage } from "./orders.jsx";
+import { OrderSheet } from "./order.jsx";
+import { ShopsPage } from "./shops.jsx";
+import { ShopPage } from "./shop.jsx";
+import { RidersPage } from "./riders.jsx";
+import { RiderPage } from "./rider.jsx";
+import { ChecksPage } from "./checks.jsx";
+import { CustomersPage } from "./customers.jsx";
+import { CustomerPage } from "./customer.jsx";
+import { MoneyPage } from "./money.jsx";
+import { GrowPage } from "./grow.jsx";
+import { ReportsPage } from "./reports.jsx";
+import { HelpPage, ReviewsPage } from "./care.jsx";
+import { SettingsPage } from "./settings.jsx";
+import { TeamPage } from "./team.jsx";
+import { ActivityPage } from "./activity.jsx";
 
 const Dock = lazy(() => import("../demo/Dock.jsx"));
-const PAGES = [
-  ["/", "Live", MapPinned, LivePage],
-  ["/orders", "Orders", ReceiptText, OrdersPage],
-  ["/restaurants", "Restaurants", Store, ShopsPage],
-  ["/riders", "Riders", Bike, RidersPage],
-  ["/money", "Payouts", WalletCards, MoneyPage],
-  ["/reports", "Reports", ChartNoAxesColumn, ReportsPage],
-  ["/customers", "Customers", Users, CustomersPage],
-  ["/offers", "Offers", BadgePercent, OffersPage],
-  ["/help", "Help", LifeBuoy, HelpPage],
-  ["/reviews", "Reviews", Star, ReviewsPage],
-  ["/settings", "Settings", Settings, SettingsPage]
+/** The panel by department: address, name, picture, screen, and the permission it needs. */
+const GROUPS = [
+  [
+    "Now",
+    [
+      ["/", "Today", Gauge, TodayPage, ""],
+      ["/orders", "Orders", ReceiptText, OrdersPage, "orders"]
+    ]
+  ],
+  [
+    "People",
+    [
+      ["/restaurants", "Restaurants", Store, ShopsPage, "shops"],
+      ["/riders", "Riders", Bike, RidersPage, "riders"],
+      ["/checks", "Papers to check", ClipboardCheck, ChecksPage, "riders|shops"],
+      ["/customers", "Customers", Users, CustomersPage, "customers"]
+    ]
+  ],
+  [
+    "Business",
+    [
+      ["/money", "Money", WalletCards, MoneyPage, "money"],
+      ["/grow", "Growth", Megaphone, GrowPage, "growth"],
+      ["/reports", "Reports", ChartNoAxesColumn, ReportsPage, "reports"]
+    ]
+  ],
+  [
+    "Care",
+    [
+      ["/help", "Help", LifeBuoy, HelpPage, "support"],
+      ["/reviews", "Reviews", Star, ReviewsPage, "support"]
+    ]
+  ],
+  [
+    "Set up",
+    [
+      ["/settings", "Settings", Settings, SettingsPage, ""],
+      ["/team", "Team", UserCog, TeamPage, "team"],
+      ["/activity", "Activity", Clock, ActivityPage, "settings"]
+    ]
+  ]
 ];
+/** Pages about one person or place, each with the list it belongs to. */
+const ONE = [
+  ["/restaurants/:id", ShopPage, "/restaurants", "shops"],
+  ["/riders/:id", RiderPage, "/riders", "riders"],
+  ["/customers/:id", CustomerPage, "/customers", "customers"]
+];
+/** Addresses from older versions, still in people's bookmarks and notifications. */
+const MOVED = { "/shops": "/restaurants", "/offers": "/grow", "/payouts": "/money", "/live": "/" };
 
 function SignIn() {
   const { refresh, error } = useAdmin(),
+    [who, setWho] = useState("owner"),
+    [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     enter = useAction(async () => {
-      await api.post("/auth/admin", { password });
+      await api.post("/auth/admin", { password, ...(who === "team" ? { email } : {}) });
       await refresh();
     });
   return (
@@ -54,8 +126,29 @@ function SignIn() {
           enter.run();
         }}
       >
-        <Logo size={54} />
-        <h1>Owner panel</h1>
+        <Wordmark height={30} />
+        <h1>Run Agamani</h1>
+        <Segmented
+          label="Who is signing in"
+          value={who}
+          onChange={w => {
+            setWho(w);
+            enter.clear();
+          }}
+          options={[
+            ["owner", "Owner"],
+            ["team", "Team"]
+          ]}
+        />
+        {who === "team" && (
+          <Field
+            label="Email"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+          />
+        )}
         <Field
           label="Password"
           type="password"
@@ -64,7 +157,7 @@ function SignIn() {
           onChange={e => setPassword(e.target.value)}
           error={enter.error?.message || (error?.code !== "sign_in" ? error?.message : "")}
         />
-        <Button type="submit" wide busy={enter.busy} disabled={!password}>
+        <Button type="submit" wide busy={enter.busy} disabled={!password || (who === "team" && !email)}>
           Sign in
         </Button>
       </form>
@@ -72,11 +165,28 @@ function SignIn() {
   );
 }
 function Screens() {
-  const { path, go } = useRouter(),
-    { boot, error, live } = useAdmin(),
+  const { path: asked, go, back, query } = useRouter(),
+    { boot, error, live, may, openOrder } = useAdmin(),
     [more, setMore] = useState(false),
-    at = PAGES.find(p => p[0] === path) || PAGES[0],
-    [, title, , Page] = at;
+    [find, setFind] = useState(false),
+    path = MOVED[asked] || asked;
+  // Notifications and search open an order over whatever page is showing.
+  useEffect(() => {
+    if (boot && query.open) {
+      openOrder(query.open);
+      go(path, { replace: true });
+    }
+  }, [!!boot, query.open]);
+  useEffect(() => {
+    const keys = e => {
+      if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) {
+        e.preventDefault();
+        setFind(true);
+      }
+    };
+    document.addEventListener("keydown", keys);
+    return () => document.removeEventListener("keydown", keys);
+  }, []);
   if (!boot)
     return error ? (
       error.code === "sign_in" ? (
@@ -87,29 +197,43 @@ function Screens() {
     ) : (
       <Loader />
     );
+  const allowed = need => need.split("|").some(may),
+    groups = GROUPS.map(([name, list]) => [name, list.filter(p => allowed(p[4]))]).filter(
+      ([, l]) => l.length
+    ),
+    pages = groups.flatMap(([, l]) => l),
+    one = ONE.map(([p, Page, list, need]) => ({ params: match(p, path), Page, list, need })).find(
+      x => x.params && may(x.need)
+    ),
+    at = pages.find(p => p[0] === (one?.list || path)),
+    { waiting } = boot;
   const badge = to =>
     ({
       "/": live?.alerts.filter(a => a.level > 1).length,
-      "/restaurants": boot.waiting.shops,
-      "/riders": boot.waiting.riders,
-      "/help": boot.waiting.tickets
+      "/checks": waiting.papers,
+      "/restaurants": waiting.shops,
+      "/riders": waiting.riders,
+      "/help": waiting.tickets
     })[to] || 0;
   const item = ([to, name, Icon]) => (
     <button
       key={to}
       type="button"
-      className={cx(path === to && "on")}
-      aria-current={path === to ? "page" : undefined}
+      className={cx(at?.[0] === to && "on")}
+      aria-current={at?.[0] === to ? "page" : undefined}
       onClick={() => {
         setMore(false);
-        if (path !== to) go(to, { replace: path !== "/" });
+        if (asked !== to) go(to, { replace: path !== "/" && !one });
       }}
     >
-      <Icon size={21} aria-hidden />
+      <Icon size={23} aria-hidden />
       <span>{name}</span>
       {badge(to) > 0 && <i>{badge(to)}</i>}
     </button>
   );
+  const main = pages.slice(0, 4),
+    rest = pages.slice(4),
+    Page = one?.Page || at?.[3];
   return (
     <div className="admin">
       {isDemo() && (
@@ -117,35 +241,70 @@ function Screens() {
           <Dock app="/admin" />
         </Suspense>
       )}
-      <nav className="side" aria-label="Sections">
+      <nav className="rail" aria-label="Sections">
         <p>
-          <Logo size={28} />
+          <Logo size={34} />
           Agamani
         </p>
-        {PAGES.map(item)}
+        <button type="button" className="find-key" onClick={() => setFind(true)}>
+          <Search size={19} aria-hidden />
+          <span>Find anything</span>
+          <kbd>/</kbd>
+        </button>
+        {groups.map(([name, list]) => (
+          <div key={name}>
+            <h2>{name}</h2>
+            {list.map(item)}
+          </div>
+        ))}
       </nav>
       <main>
         <header className="admin-top">
-          <h1>{title}</h1>
-          {boot.settings.preview && <em className="tag applied">Preview mode</em>}
+          {one && <IconButton icon={ChevronLeft} label="Back" size={27} onClick={() => back(one.list)} />}
+          <h1>{one ? at?.[1].replace(/s$/, "") : at?.[1] || "Not here"}</h1>
+          {boot.settings.preview && <Tag tone="wait">Preview</Tag>}
+          <IconButton
+            icon={Search}
+            label="Find anything"
+            className="find-btn"
+            onClick={() => setFind(true)}
+          />
         </header>
-        <Page />
+        <div className="admin-page">
+          {Page ? (
+            <Page key={path} {...one?.params} />
+          ) : (
+            <Empty title="This page isn't here" text="Or it isn't part of your access. Ask the owner.">
+              <Button onClick={() => go("/")}>Go to Today</Button>
+            </Empty>
+          )}
+        </div>
       </main>
       <nav className="tabs" aria-label="Main">
-        {PAGES.slice(0, 4).map(item)}
-        <button
-          type="button"
-          className={cx(PAGES.slice(4).some(p => p[0] === path) && "on")}
-          onClick={() => setMore(true)}
-        >
-          <Ellipsis size={21} aria-hidden />
-          <span>More</span>
-          {badge("/help") > 0 && <i>{badge("/help")}</i>}
-        </button>
+        {main.map(item)}
+        {rest.length > 0 && (
+          <button
+            type="button"
+            className={cx(rest.some(p => p[0] === at?.[0]) && "on")}
+            onClick={() => setMore(true)}
+          >
+            <Ellipsis size={23} aria-hidden />
+            <span>More</span>
+            {rest.reduce((n, p) => n + badge(p[0]), 0) > 0 && (
+              <i>{rest.reduce((n, p) => n + badge(p[0]), 0)}</i>
+            )}
+          </button>
+        )}
       </nav>
-      <Sheet open={more} onClose={() => setMore(false)} title="More">
-        <div className="more-grid">{PAGES.slice(4).map(item)}</div>
+      <Sheet open={more} onClose={() => setMore(false)} title="Everything">
+        {groups.map(([name, list]) => (
+          <section key={name} className="more-group">
+            <h3>{name}</h3>
+            <div className="more-grid">{list.map(item)}</div>
+          </section>
+        ))}
       </Sheet>
+      <FindSheet open={find} onClose={() => setFind(false)} />
       <OrderSheet />
     </div>
   );

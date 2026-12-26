@@ -1,26 +1,13 @@
 import { useEffect, useState } from "react";
-import { Check, CircleDashed, Plus, Rocket, Trash2 } from "lucide-react";
-import { day, when } from "../../../lib/core/util.js";
+import { Bell, Check, CircleDashed, KeyRound, LogOut, Rocket } from "lucide-react";
 import { api } from "../shared/api.js";
-import { useAction, useLoad } from "../shared/hooks.js";
+import { useAction } from "../shared/hooks.js";
 import { pushState, turnOnPush } from "../shared/device.js";
-import { Talk, signOut } from "../shared/partner.jsx";
-import {
-  Bones,
-  Button,
-  Chip,
-  Empty,
-  Field,
-  IconButton,
-  Rating,
-  Row,
-  RupeeField,
-  Sheet,
-  Switch,
-  useSay
-} from "../shared/ui.jsx";
-import { OfferForm, newOffer, offerForEdit } from "../restaurant/offers.jsx";
+import { signOut } from "../shared/partner.jsx";
+import { Button, Field, Row, RupeeField, Seek, Sheet, Strip, Switch, Tag, useSay } from "../shared/ui.jsx";
 import { useAdmin } from "./store.jsx";
+import { useSaver } from "./parts.jsx";
+// How the platform works. Everyone sees their own sign-in here; the rest is for whoever may change it.
 
 /* Each setting: [path, label, kind, note]. kind is money, number, text, phone or switch. */
 const GROUPS = [
@@ -43,59 +30,47 @@ const GROUPS = [
     ]
   ],
   [
-    "Signing in",
-    "",
+    "Checking riders",
+    "What a rider has to do before and during work",
     [
       [
-        "signin.code",
-        "Customers confirm their email with a code",
+        "verify.papers",
+        "Papers have to be approved",
         "switch",
-        "Needs SMTP_USER and SMTP_PASS in Vercel. While it's off, customers sign in with just their email address."
+        "Photo, identity, licence, RC and insurance. A paper that runs out stops them until it's renewed."
+      ],
+      ["verify.safety", "Safety test", "switch", "Five questions about helmets, phones, PINs and SOS"],
+      [
+        "verify.selfie",
+        "A photo before each day's work",
+        "switch",
+        "With a pose that changes daily, so nobody can ride on someone else's account"
+      ],
+      [
+        "verify.grace",
+        "Days for riders approved earlier",
+        "number",
+        "How long they can keep riding before their papers are in"
       ]
     ]
   ],
   [
-    "Where you deliver",
-    "",
+    "Restaurants",
+    "Commission and how fast they answer",
     [
-      ["city.name", "Town", "text"],
-      ["city.lat", "Centre, latitude", "number"],
-      ["city.lng", "Centre, longitude", "number"],
-      ["city.radiusKm", "Radius, km", "number"],
-      ["fees.maxKm", "Longest delivery, km", "number"],
-      ["speed", "Riders' average speed, km/h", "number", "Used to work out arrival times"]
-    ]
-  ],
-  [
-    "What customers pay",
-    "",
-    [
-      ["fees.base", "Delivery fee", "money"],
-      ["fees.baseKm", "Covers the first, km", "number"],
-      ["fees.perKm", "Each km after that", "money"],
-      ["fees.platform", "Platform fee", "money"],
-      ["fees.smallBelow", "Small order is below", "money"],
-      ["fees.small", "Small order fee", "money"],
-      ["surge.on", "Rain or rush fee", "switch", "Turn it on when riders are short. All of it goes to them."],
-      ["surge.amount", "Extra per order", "money"],
-      ["surge.label", "Shown as", "text"]
-    ]
-  ],
-  [
-    "Paying",
-    "",
-    [
-      ["online.on", "Online payment", "switch"],
-      ["cod.on", "Cash on delivery", "switch"],
-      ["cod.max", "Largest cash order", "money"],
-      ["gst.food", "GST on food, %", "number"],
-      ["gst.delivery", "GST on delivery, %", "number"],
-      ["gst.platform", "GST on platform fees, %", "number"]
+      ["resto.commission", "Usual commission, %", "number", "Each restaurant can have its own on its page"],
+      ["resto.acceptMin", "Minutes to answer an order", "number"],
+      [
+        "resto.seePhone",
+        "Restaurants can call the customer",
+        "switch",
+        "Shows the customer's number on live orders only. Off keeps numbers private."
+      ]
     ]
   ],
   [
     "Riders",
-    "",
+    "Pay, bonuses and offers",
     [
       ["rider.base", "Pay per trip", "money"],
       ["rider.baseKm", "Covers the first, km", "number"],
@@ -114,16 +89,42 @@ const GROUPS = [
     ]
   ],
   [
-    "Restaurants",
+    "What customers pay",
+    "Delivery, small orders and the rain fee",
+    [
+      ["fees.base", "Delivery fee", "money"],
+      ["fees.baseKm", "Covers the first, km", "number"],
+      ["fees.perKm", "Each km after that", "money"],
+      ["fees.platform", "Platform fee", "money"],
+      ["fees.smallBelow", "Small order is below", "money"],
+      ["fees.small", "Small order fee", "money"],
+      ["surge.on", "Rain or rush fee", "switch", "Turn it on when riders are short. All of it goes to them."],
+      ["surge.amount", "Extra per order", "money"],
+      ["surge.label", "Shown as", "text"]
+    ]
+  ],
+  [
+    "Payment and tax",
     "",
     [
-      [
-        "resto.commission",
-        "Usual commission, %",
-        "number",
-        "You can set a different one for each restaurant"
-      ],
-      ["resto.acceptMin", "Minutes to answer an order", "number"]
+      ["online.on", "Online payment", "switch"],
+      ["cod.on", "Cash on delivery", "switch"],
+      ["cod.max", "Largest cash order", "money"],
+      ["gst.food", "GST on food, %", "number"],
+      ["gst.delivery", "GST on delivery, %", "number"],
+      ["gst.platform", "GST on platform fees, %", "number"]
+    ]
+  ],
+  [
+    "Where you deliver",
+    "",
+    [
+      ["city.name", "Town", "text"],
+      ["city.lat", "Centre, latitude", "number"],
+      ["city.lng", "Centre, longitude", "number"],
+      ["city.radiusKm", "Radius, km", "number"],
+      ["fees.maxKm", "Longest delivery, km", "number"],
+      ["speed", "Riders' average speed, km/h", "number", "Used to work out arrival times"]
     ]
   ],
   [
@@ -140,6 +141,18 @@ const GROUPS = [
       ["refer.get", "Inviter gets", "money"],
       ["refer.min", "After a first order of", "money"]
     ]
+  ],
+  [
+    "Signing in",
+    "",
+    [
+      [
+        "signin.code",
+        "Customers confirm their email with a code",
+        "switch",
+        "Needs SMTP_USER and SMTP_PASS in Vercel. While it's off, customers sign in with just their email address."
+      ]
+    ]
   ]
 ];
 const pick = (o, path) => path.split(".").reduce((x, k) => x[k], o),
@@ -149,21 +162,105 @@ const pick = (o, path) => path.split(".").reduce((x, k) => x[k], o),
   };
 
 export function SettingsPage() {
-  const { boot, setBoot, refresh } = useAdmin(),
-    say = useSay(),
-    [s, setS] = useState(boot.settings),
+  const { may } = useAdmin();
+  return (
+    <>
+      <Me />
+      {may("settings") && (
+        <>
+          <GoLive />
+          <All />
+        </>
+      )}
+    </>
+  );
+}
+/** Whoever is signed in: this phone, their password, signing out. */
+function Me() {
+  const { boot, me } = useAdmin(),
     [push, setPush] = useState(pushState()),
-    dirty = JSON.stringify(s) !== JSON.stringify(boot.settings);
-  useEffect(() => setS(boot.settings), [boot.settings]);
-  const save = useAction(async next => {
-    try {
-      const r = await api.post("/admin/settings", next || s);
+    [open, setOpen] = useState(false),
+    [v, setV] = useState({ old: "", password: "" }),
+    say = useSay();
+  const notify = async () => {
+      try {
+        await turnOnPush("/admin", boot.push);
+        setPush("on");
+        say.toast("Notifications are on");
+      } catch (e) {
+        say.fail(e);
+      }
+    },
+    save = useAction(async () => {
+      await api.post("/admin/my-password", v);
+      setV({ old: "", password: "" });
+      setOpen(false);
+      say.toast("Password changed");
+    });
+  return (
+    <section className="block">
+      <h2>{me.name}</h2>
+      {push !== "none" && (
+        <Row
+          icon={Bell}
+          title="Notifications on this phone"
+          text={
+            push === "on"
+              ? "Problems, applications and SOS calls"
+              : push === "blocked"
+                ? "Blocked in your browser settings"
+                : "Hear about problems, applications and SOS calls"
+          }
+          onClick={push === "off" ? notify : undefined}
+          end={push === "on" ? <Tag tone="good">On</Tag> : undefined}
+        />
+      )}
+      {!me.owner && <Row icon={KeyRound} title="Change password" onClick={() => setOpen(true)} />}
+      <Row icon={LogOut} title="Sign out" onClick={() => signOut("admin")} />
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Change password"
+        foot={
+          <Button wide busy={save.busy} disabled={v.password.length < 8} onClick={save.run}>
+            Change password
+          </Button>
+        }
+      >
+        <div className="form">
+          <Field
+            label="Current password"
+            type="password"
+            autoComplete="current-password"
+            value={v.old}
+            onChange={e => setV({ ...v, old: e.target.value })}
+            error={save.error?.message}
+          />
+          <Field
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            value={v.password}
+            onChange={e => setV({ ...v, password: e.target.value })}
+            note="At least 8 characters"
+          />
+        </div>
+      </Sheet>
+    </section>
+  );
+}
+function All() {
+  const { boot, setBoot, refresh } = useAdmin(),
+    [s, setS] = useState(boot.settings),
+    [q, setQ] = useState(""),
+    words = q.trim().toLowerCase(),
+    dirty = JSON.stringify(s) !== JSON.stringify(boot.settings),
+    save = useSaver(r => {
       setBoot(b => ({ ...b, ...r }));
-      say.toast("Settings saved");
-    } catch (e) {
-      say.fail(e);
-    }
-  });
+      refresh();
+    });
+  useEffect(() => setS(boot.settings), [boot.settings]);
+  const send = next => save.run(() => api.post("/admin/settings", next), "Settings saved");
   const field = ([path, label, kind, note]) => {
     const v = pick(s, path),
       set = x => setS(o => put(o, path, x));
@@ -185,14 +282,13 @@ export function SettingsPage() {
     );
   };
   return (
-    <div className="page-in settings">
-      <GoLive />
-      <section className="card">
+    <>
+      <section className="block">
         <Switch
           on={s.open.ordering}
-          onChange={v => save.run(put(s, "open.ordering", v))}
+          onChange={v => send(put(s, "open.ordering", v))}
           label="Taking orders"
-          note="Turn off to pause the whole platform"
+          note="Turn off to pause every restaurant at once"
         />
         {!s.open.ordering && (
           <Field
@@ -202,51 +298,40 @@ export function SettingsPage() {
             placeholder="Back tomorrow at 11 am"
           />
         )}
-        {push === "off" && (
-          <Row
-            title="Notify this phone"
-            text="Problems, applications and SOS calls"
-            onClick={async () => {
-              try {
-                await turnOnPush("/admin", boot.push);
-                setPush("on");
-                say.toast("Notifications are on");
-              } catch (e) {
-                say.fail(e);
-              }
-            }}
-          />
-        )}
       </section>
-      {GROUPS.map(([title, text, list]) => (
-        <details key={title} className="card">
-          <summary>
-            <h2>{title}</h2>
-            {text && <small>{text}</small>}
-          </summary>
-          <div className="setting-grid">{list.map(field)}</div>
-        </details>
-      ))}
-      <History />
-      <Button kind="quiet" onClick={() => signOut("admin")}>
-        Sign out
-      </Button>
+      <Seek value={q} onChange={setQ} placeholder="Find a setting" />
+      {GROUPS.map(([title, text, list]) => {
+        const shown = words
+          ? list.filter(([, label, , note]) =>
+              `${title} ${label} ${note || ""}`.toLowerCase().includes(words)
+            )
+          : list;
+        return shown.length ? (
+          <details key={title + (words ? "q" : "")} className="block fold" open={!!words}>
+            <summary>
+              <h2>{title}</h2>
+              {text && <small>{text}</small>}
+            </summary>
+            <div className="setting-grid">{shown.map(field)}</div>
+          </details>
+        ) : null;
+      })}
       {dirty && (
         <div className="save-bar">
           <span>Not saved yet</span>
-          <Button kind="quiet" size="small" onClick={() => setS(boot.settings)}>
+          <Button kind="line" size="small" onClick={() => setS(boot.settings)}>
             Undo
           </Button>
-          <Button size="small" busy={save.busy} onClick={() => save.run().then(refresh)}>
-            Save changes
+          <Button size="small" busy={save.busy} onClick={() => send(s)}>
+            Save
           </Button>
         </div>
       )}
-    </div>
+    </>
   );
 }
 function GoLive() {
-  const { boot, setBoot } = useAdmin(),
+  const { boot, setBoot, may } = useAdmin(),
     [open, setOpen] = useState(false),
     [sure, setSure] = useState(""),
     say = useSay(),
@@ -261,14 +346,14 @@ function GoLive() {
       say.fail(e);
     }
   });
-  if (live && ready) return null;
+  if (!boot.setup.length || (live && ready)) return null;
   return (
-    <section className="card go-live">
+    <section className="block go-live">
       <h2>
         <Rocket size={22} aria-hidden />
         {live ? "Setup" : "Get ready to go live"}
       </h2>
-      <p className="muted">
+      <p>
         {live
           ? "You're live. A few things still need attention."
           : "Customers see sample restaurants until you finish this."}
@@ -276,7 +361,7 @@ function GoLive() {
       <ul>
         {boot.setup.map(x => (
           <li key={x.id} className={x.done ? "done" : ""}>
-            {x.done ? <Check size={19} aria-hidden /> : <CircleDashed size={19} aria-hidden />}
+            {x.done ? <Check size={20} aria-hidden /> : <CircleDashed size={20} aria-hidden />}
             <span>
               <b>
                 {x.text}
@@ -287,11 +372,14 @@ function GoLive() {
           </li>
         ))}
       </ul>
-      {!live && (
-        <Button wide disabled={!ready} onClick={() => setOpen(true)}>
-          Go live
-        </Button>
-      )}
+      {!live &&
+        (may("team") ? (
+          <Button wide disabled={!ready} onClick={() => setOpen(true)}>
+            Go live
+          </Button>
+        ) : (
+          <Strip>Only the owner can switch to live.</Strip>
+        ))}
       <Sheet
         open={open}
         onClose={() => setOpen(false)}
@@ -307,6 +395,7 @@ function GoLive() {
           customers stay.
         </p>
         <Field
+          className="pad-top"
           label="Type GO LIVE to confirm"
           value={sure}
           onChange={e => setSure(e.target.value.toUpperCase())}
@@ -314,292 +403,5 @@ function GoLive() {
         />
       </Sheet>
     </section>
-  );
-}
-function History() {
-  const [open, setOpen] = useState(false),
-    { data } = useLoad(open ? "admin-audit" : null, () => api.get("/admin/audit"));
-  return (
-    <details className="card" onToggle={e => setOpen(e.currentTarget.open)}>
-      <summary>
-        <h2>Who changed what</h2>
-      </summary>
-      {!data ? (
-        <Bones kind="line" count={3} />
-      ) : !data.rows.length ? (
-        <p className="muted pad-top">Nothing yet. Every important change is listed here with its time.</p>
-      ) : (
-        <ol className="log pad-top">
-          {data.rows.map(r => (
-            <li key={r.id}>
-              <time>{when(r.created, Date.now())}</time>
-              <span>
-                {r.what}
-                <small>
-                  {r.who}
-                  {r.ref && `, ${r.ref}`}
-                </small>
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </details>
-  );
-}
-
-export function OffersPage() {
-  const { data, put: keep } = useLoad("admin-offers", () => api.get("/admin/offers")),
-    [v, setV] = useState(null),
-    say = useSay();
-  const save = useAction(async o => {
-      try {
-        keep(await api.post("/admin/offers", o));
-        setV(null);
-        say.toast("Offer saved");
-      } catch (e) {
-        say.fail(e);
-      }
-    }),
-    drop = async o => {
-      if (
-        await say.confirm({
-          title: `Delete ${o.code}?`,
-          text: "People who used it keep their discount.",
-          yes: "Delete",
-          danger: true
-        })
-      )
-        try {
-          keep(await api.del(`/admin/offers/${o.code}`));
-        } catch (e) {
-          say.fail(e);
-        }
-    };
-  return (
-    <div className="page-in">
-      <div className="tools">
-        <p className="muted grow">Agamani pays for these. Restaurants make their own in their app.</p>
-        <Button size="small" icon={Plus} onClick={() => setV(newOffer())}>
-          New offer
-        </Button>
-      </div>
-      <section className="card">
-        {!data ? (
-          <Bones kind="line" />
-        ) : data.offers.length ? (
-          data.offers.map(o => (
-            <div key={o.code} className="pay-row">
-              <button type="button" className="grow" disabled={!!o.rid} onClick={() => setV(offerForEdit(o))}>
-                <b>{o.code}</b>
-                <small>
-                  {o.text}, used {o.used} times{o.rid && ", by a restaurant"}
-                  {o.sample && ", sample"}
-                </small>
-              </button>
-              {!o.rid && (
-                <input
-                  type="checkbox"
-                  role="switch"
-                  className="switch"
-                  aria-label={`${o.code} running`}
-                  checked={o.on}
-                  onChange={e => save.run({ ...offerForEdit(o), on: e.target.checked })}
-                />
-              )}
-              <IconButton icon={Trash2} size={18} label={`Delete ${o.code}`} onClick={() => drop(o)} />
-            </div>
-          ))
-        ) : (
-          <Empty title="No offers yet" text="A first-order offer is a good start." />
-        )}
-      </section>
-      <Sheet
-        open={!!v}
-        onClose={() => setV(null)}
-        title={v?.saved ? v.code : "New offer"}
-        tall
-        foot={
-          <Button wide busy={save.busy} disabled={(v?.code || "").length < 4} onClick={() => save.run(v)}>
-            Save offer
-          </Button>
-        }
-      >
-        {v && (
-          <>
-            <OfferForm value={v} onChange={setV} />
-            <div className="form pad-top">
-              <Switch
-                on={!!v.online}
-                onChange={online => setV({ ...v, online })}
-                label="Only when paying online"
-              />
-              <Switch
-                on={!!v.hidden}
-                onChange={hidden => setV({ ...v, hidden })}
-                label="Hidden"
-                note="Works only for people who have the code"
-              />
-              <Field
-                label="Total uses"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                value={v.limit}
-                onChange={e => setV({ ...v, limit: Number(e.target.value) })}
-                note="0 for no limit"
-              />
-            </div>
-          </>
-        )}
-      </Sheet>
-    </div>
-  );
-}
-const FROM = { user: "Customer", resto: "Restaurant", rider: "Rider" };
-export function HelpPage() {
-  const [all, setAll] = useState(false),
-    ask = `/admin/tickets${all ? "?all=1" : ""}`,
-    { data, put: keep } = useLoad(ask, () => api.get(ask)),
-    [open, setOpen] = useState(null),
-    [text, setText] = useState(""),
-    say = useSay(),
-    { openOrder } = useAdmin();
-  const send = useAction(async close => {
-    try {
-      const r = await api.post(`/admin/tickets/${open.id}`, { text, close });
-      keep(r);
-      setText("");
-      setOpen(close ? null : { ...open, talk: [...open.talk, { by: "us", text, at: Date.now() }] });
-      say.toast(close ? "Closed" : "Reply sent");
-    } catch (e) {
-      say.fail(e);
-    }
-  });
-  return (
-    <div className="page-in">
-      <div className="wrap">
-        <Chip on={!all} onClick={() => setAll(false)}>
-          Open
-        </Chip>
-        <Chip on={all} onClick={() => setAll(true)}>
-          All
-        </Chip>
-      </div>
-      <section className="card">
-        {!data ? (
-          <Bones kind="line" />
-        ) : data.tickets.length ? (
-          data.tickets.map(t => (
-            <Row
-              key={t.id}
-              title={`${t.topic}${t.name ? `, ${t.name}` : ""}`}
-              text={t.talk.at(-1)?.text}
-              end={`${FROM[t.kind]}, ${when(t.updated, Date.now())}`}
-              onClick={() => setOpen(t)}
-            />
-          ))
-        ) : (
-          <Empty
-            title="Nobody is waiting"
-            text="Messages from customers, restaurants and riders land here."
-          />
-        )}
-      </section>
-      <Sheet
-        open={!!open}
-        onClose={() => setOpen(null)}
-        title={open?.topic}
-        tall
-        foot={
-          <div className="form">
-            <textarea
-              className="plain-input"
-              rows={2}
-              value={text}
-              onChange={e => setText(e.target.value)}
-              placeholder="Write a reply"
-              aria-label="Reply"
-            />
-            <div className="pair">
-              <Button kind="quiet" onClick={() => send.run(true)}>
-                {text.trim() ? "Send and close" : "Close"}
-              </Button>
-              <Button busy={send.busy} disabled={!text.trim()} onClick={() => send.run(false)}>
-                Send
-              </Button>
-            </div>
-          </div>
-        }
-      >
-        {open && (
-          <>
-            {open.oid && (
-              <Button
-                kind="quiet"
-                size="small"
-                onClick={() => {
-                  setOpen(null);
-                  openOrder(open.oid);
-                }}
-              >
-                Open order {open.code}
-              </Button>
-            )}
-            <div className="pad-top">
-              <Talk list={open.talk} mine="us" />
-            </div>
-          </>
-        )}
-      </Sheet>
-    </div>
-  );
-}
-export function ReviewsPage() {
-  const { data, put: keep } = useLoad("admin-reviews", () => api.get("/admin/reviews")),
-    say = useSay(),
-    { openOrder } = useAdmin();
-  return (
-    <div className="page-in">
-      <section className="card">
-        {!data ? (
-          <Bones kind="line" />
-        ) : data.reviews.length ? (
-          data.reviews.map(r => (
-            <article key={r.id} className="review">
-              <header>
-                <Rating value={r.food} />
-                <b>{r.rest}</b>
-                <small>
-                  {r.name}, {day(r.at)}
-                </small>
-              </header>
-              {r.body && <p>{r.body}</p>}
-              {r.reply && <p className="muted">Reply: {r.reply}</p>}
-              <div className="acts">
-                <Button kind="text" size="small" onClick={() => openOrder(r.oid)}>
-                  Order {r.code}
-                </Button>
-                <Button
-                  kind="text"
-                  size="small"
-                  onClick={async () => {
-                    try {
-                      keep(await api.post(`/admin/reviews/${r.id}`, { hidden: !r.hidden }));
-                    } catch (e) {
-                      say.fail(e);
-                    }
-                  }}
-                >
-                  {r.hidden ? "Show again" : "Hide"}
-                </Button>
-              </div>
-            </article>
-          ))
-        ) : (
-          <Empty title="No reviews yet" />
-        )}
-      </section>
-    </div>
   );
 }
