@@ -3,10 +3,12 @@ import { Briefcase, Home, LocateFixed, MapPin, Pencil, Search, Trash2 } from "lu
 import { api, query } from "../shared/api.js";
 import { useAction, useDebounced } from "../shared/hooks.js";
 import { locate } from "../shared/device.js";
-import { Button, Chip, Field, IconButton, Loader, Row, Sheet, useSay } from "../shared/ui.jsx";
+import { Button, Chip, Field, IconButton, Row, Sheet, useSay } from "../shared/ui.jsx";
 import { useStore } from "./store.jsx";
+import "./locating.css";
 
-const LiveMap = lazy(() => import("../shared/map.jsx").then(m => ({ default: m.LiveMap })));
+const mapCode = () => import("../shared/map.jsx");
+const LiveMap = lazy(() => mapCode().then(m => ({ default: m.LiveMap })));
 const ICON = { Home, Work: Briefcase },
   iconOf = label => ICON[label] || MapPin;
 export const addressText = a => [a.line, a.landmark, a.area].filter(Boolean).join(", ");
@@ -18,12 +20,18 @@ export function PlacesSheet() {
     [q, setQ] = useState(""),
     term = useDebounced(q.trim(), 450),
     [found, setFound] = useState(null),
-    [edit, setEdit] = useState(null);
+    [edit, setEdit] = useState(null),
+    [pin, setPin] = useState(null),
+    [finding, setFinding] = useState(false),
+    [lost, setLost] = useState(""),
+    turn = useRef(0);
   const open = asking.place;
   useEffect(() => {
     if (open) {
       setQ("");
       setFound(null);
+      setLost("");
+      mapCode().then(m => m.warmMap()); // the map is usually the next thing they see
     }
   }, [open]);
   useEffect(() => {
@@ -38,23 +46,29 @@ export function PlacesSheet() {
       on = false;
     };
   }, [term]);
-  const here = useAction(async () => {
-    const p = await locate();
-    if (p.moved)
-      say.toast(`This demo is set in ${settings.city.name}, so you've been placed there`, { ms: 5000 });
-    const name = await api.get(`/geo${query({ lat: p.lat, lng: p.lng })}`).catch(() => ({}));
-    start({
-      lat: p.lat,
-      lng: p.lng,
-      area: name.area || name.label || "",
-      label: name.label || "Current location"
-    });
-  });
-  // Signed-in people save a full address; everyone else can look around from a point on the map.
-  const start = p =>
-    user
-      ? setEdit({ ...p, label: "Home" })
-      : chooseSpot({ lat: p.lat, lng: p.lng, label: p.label || "Current location", area: p.area || "" });
+  /** The phone's position, then straight onto the map so the pin can be put on the right door. */
+  const findMe = async () => {
+    const mine = ++turn.current;
+    setFinding(true);
+    setLost("");
+    try {
+      const p = await locate();
+      if (mine !== turn.current) return;
+      if (p.moved)
+        say.toast(`This demo is set in ${settings.city.name}, so you've been placed there`, { ms: 5000 });
+      start({ lat: p.lat, lng: p.lng, acc: p.acc });
+    } catch (e) {
+      if (mine === turn.current) setLost(e.message);
+    } finally {
+      if (mine === turn.current) setFinding(false);
+    }
+  };
+  const stopFinding = () => {
+    turn.current++;
+    setFinding(false);
+  };
+  // Signed-in people save a full address; everyone else places a pin to see who delivers there.
+  const start = p => (user ? setEdit({ ...p, label: "Home" }) : setPin(p));
   const choose = a => {
     chooseSpot({ lat: a.lat, lng: a.lng, label: a.label, area: addressText(a), address: a.id });
     api.post("/addresses", a).catch(() => {});
@@ -70,72 +84,106 @@ export function PlacesSheet() {
   };
   return (
     <>
-      <Sheet open={open && !edit} onClose={closePlaces} title="Where should it go?" tall>
-        <div className="seek plain">
-          <Search size={20} aria-hidden />
-          <input
-            data-autofocus={!user || undefined}
-            type="search"
-            value={q}
-            onChange={e => setQ(e.target.value)}
-            placeholder="Area, street or landmark"
-            aria-label="Search for a place"
-            enterKeyHint="search"
-          />
-        </div>
-        <Row
-          icon={LocateFixed}
-          title={here.busy ? "Finding you" : "Use my current location"}
-          text={here.error?.message || "Most accurate outdoors"}
-          onClick={here.run}
-        />
-        {found === "wait" ? (
-          <p className="muted pad">Searching</p>
-        ) : found ? (
-          found.length ? (
-            found.map(p => (
-              <Row
-                key={p.lat + p.full}
-                icon={MapPin}
-                title={p.label}
-                text={p.full}
-                onClick={() => start(p)}
-              />
-            ))
-          ) : (
-            <p className="muted pad">No place found. Try a nearby landmark, or move the pin on the map.</p>
-          )
-        ) : null}
-        {!found && boot?.addresses.length > 0 && (
+      <Sheet
+        open={open && !edit && !pin}
+        onClose={() => {
+          stopFinding();
+          closePlaces();
+        }}
+        title="Where should it go?"
+        tall
+      >
+        {finding ? (
+          <Locating onCancel={stopFinding} />
+        ) : (
           <>
-            <h3 className="sub">Saved addresses</h3>
-            {boot.addresses.map(a => {
-              const I = iconOf(a.label);
-              return (
-                <div key={a.id} className="saved">
+            <div className="seek plain">
+              <Search size={20} aria-hidden />
+              <input
+                data-autofocus={!user || undefined}
+                type="search"
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                placeholder="Area, street or landmark"
+                aria-label="Search for a place"
+                enterKeyHint="search"
+              />
+            </div>
+            <Row
+              icon={LocateFixed}
+              title="Use my current location"
+              text={lost || "Most accurate outdoors"}
+              onClick={findMe}
+            />
+            {found === "wait" ? (
+              <p className="muted pad">Searching</p>
+            ) : found ? (
+              found.length ? (
+                found.map(p => (
                   <Row
-                    icon={I}
-                    title={a.label}
-                    text={addressText(a)}
-                    onClick={() => choose(a)}
-                    end={spot.address === a.id ? "Selected" : undefined}
+                    key={p.lat + p.full}
+                    icon={MapPin}
+                    title={p.label}
+                    text={p.full}
+                    onClick={() => start(p)}
                   />
-                  <IconButton icon={Pencil} size={18} label={`Edit ${a.label}`} onClick={() => setEdit(a)} />
-                  <IconButton icon={Trash2} size={18} label={`Delete ${a.label}`} onClick={() => remove(a)} />
-                </div>
-              );
-            })}
+                ))
+              ) : (
+                <p className="muted pad">
+                  No place found. Try a nearby landmark, or move the pin on the map.
+                </p>
+              )
+            ) : null}
+            {!found && boot?.addresses.length > 0 && (
+              <>
+                <h3 className="sub">Saved addresses</h3>
+                {boot.addresses.map(a => {
+                  const I = iconOf(a.label);
+                  return (
+                    <div key={a.id} className="saved">
+                      <Row
+                        icon={I}
+                        title={a.label}
+                        text={addressText(a)}
+                        onClick={() => choose(a)}
+                        end={spot.address === a.id ? "Selected" : undefined}
+                      />
+                      <IconButton
+                        icon={Pencil}
+                        size={18}
+                        label={`Edit ${a.label}`}
+                        onClick={() => setEdit(a)}
+                      />
+                      <IconButton
+                        icon={Trash2}
+                        size={18}
+                        label={`Delete ${a.label}`}
+                        onClick={() => remove(a)}
+                      />
+                    </div>
+                  );
+                })}
+              </>
+            )}
+            {!found && (
+              <Row
+                icon={MapPin}
+                title="Choose on the map"
+                text={`Around ${settings?.city.name}`}
+                onClick={() => start({ lat: spot.lat, lng: spot.lng, area: spot.guess ? "" : spot.area })}
+              />
+            )}
           </>
         )}
-        {!found && (
-          <Row
-            icon={MapPin}
-            title="Choose on the map"
-            text={`Around ${settings?.city.name}`}
-            onClick={() => start({ lat: spot.lat, lng: spot.lng, area: spot.guess ? "" : spot.area })}
-          />
-        )}
       </Sheet>
+      <SpotSheet
+        value={pin}
+        onClose={() => setPin(null)}
+        onDone={s => {
+          setPin(null);
+          chooseSpot(s);
+        }}
+      />
       <AddressSheet
         value={edit}
         onClose={() => setEdit(null)}
@@ -153,35 +201,11 @@ export function PlacesSheet() {
 export function AddressSheet({ value, onClose, onSaved }) {
   const { user } = useStore(),
     [a, setA] = useState({}),
-    [name, setName] = useState(""),
-    asked = useRef(""),
     open = !!value;
   useEffect(() => {
-    if (value) {
-      setA({ line: "", landmark: "", note: "", name: "", phone: "", label: "Home", ...value });
-      setName(value.area || "");
-    }
+    if (value) setA({ line: "", landmark: "", note: "", name: "", phone: "", label: "Home", ...value });
   }, [value]);
-  const place = `${a.lat?.toFixed(4)},${a.lng?.toFixed(4)}`;
-  useEffect(() => {
-    if (!open || !a.lat || asked.current === place) return undefined;
-    asked.current = place;
-    const t = setTimeout(
-      () =>
-        api
-          .get(`/geo${query({ lat: a.lat, lng: a.lng })}`)
-          .then(r => {
-            const text = [r.label, r.area].filter(Boolean).join(", ");
-            if (text) {
-              setName(text);
-              setA(x => ({ ...x, area: text }));
-            }
-          })
-          .catch(() => {}),
-      500
-    );
-    return () => clearTimeout(t);
-  }, [place, open]);
+  const name = usePlaceName(open && a, value?.area, text => setA(x => ({ ...x, area: text })));
   const save = useAction(async () =>
     onSaved((await api.post("/addresses", { ...a, area: a.area || name })).address)
   );
@@ -198,21 +222,7 @@ export function AddressSheet({ value, onClose, onSaved }) {
         </Button>
       }
     >
-      {open && a.lat && (
-        <Suspense fallback={<Loader />}>
-          <LiveMap
-            center={{ lat: a.lat, lng: a.lng }}
-            zoom={17}
-            onPick={p => setA(x => ({ ...x, ...p }))}
-            className="pick-map"
-            label="Move the map to put the pin on your door"
-          />
-        </Suspense>
-      )}
-      <p className="pick-name">
-        <MapPin size={18} aria-hidden />
-        <span>{name || "Move the map until the pin is on your door"}</span>
-      </p>
+      {open && a.lat && <PinPicker spot={a} name={name} onMove={p => setA(x => ({ ...x, ...p, acc: 0 }))} />}
       <div className="form">
         <Field
           label="House, floor, building"
@@ -268,5 +278,126 @@ export function AddressSheet({ value, onClose, onSaved }) {
         </details>
       </div>
     </Sheet>
+  );
+}
+
+/** The street name under the pin, asked for half a second after the map stops moving. */
+function usePlaceName(at, start, onName) {
+  const [name, setName] = useState(start || ""),
+    asked = useRef(""),
+    tell = useRef(onName);
+  tell.current = onName;
+  useEffect(() => setName(start || ""), [start]);
+  const place = at?.lat ? `${at.lat.toFixed(4)},${at.lng.toFixed(4)}` : "";
+  useEffect(() => {
+    if (!place || asked.current === place) return undefined;
+    const t = setTimeout(() => {
+      asked.current = place;
+      api
+        .get(`/geo${query({ lat: at.lat, lng: at.lng })}`)
+        .then(r => {
+          const text = [r.label, r.area].filter((x, i, all) => x && all.indexOf(x) === i).join(", ");
+          if (text) {
+            setName(text);
+            tell.current?.(text);
+          }
+        })
+        .catch(() => {});
+    }, 500);
+    return () => clearTimeout(t);
+  }, [place]);
+  return name;
+}
+
+/** The map with a pin in the middle, the name under it, and how sure the phone was. */
+function PinPicker({ spot, name, onMove }) {
+  return (
+    <>
+      <Suspense
+        fallback={
+          <div className="map wait pick-map">
+            <Waiting />
+          </div>
+        }
+      >
+        <LiveMap
+          center={{ lat: spot.lat, lng: spot.lng }}
+          zoom={17}
+          onPick={onMove}
+          className="pick-map"
+          label="Move the map to put the pin on your door"
+        />
+      </Suspense>
+      <p className="pick-name">
+        <MapPin size={18} aria-hidden />
+        <span>{name || "Move the map until the pin is on your door"}</span>
+      </p>
+      {spot.acc > 60 && (
+        <p className="pick-acc">
+          Your phone placed you within about {Math.round(spot.acc / 10) * 10} m. Move the map so the pin is on
+          your door.
+        </p>
+      )}
+    </>
+  );
+}
+const Waiting = () => (
+  <div className="map-loading" role="status">
+    <span className="map-spin" aria-hidden />
+    Loading map
+  </div>
+);
+
+/** For people who aren't signed in: a pin on the map is enough to see who delivers there. */
+function SpotSheet({ value, onClose, onDone }) {
+  const [at, setAt] = useState(null),
+    open = !!value;
+  useEffect(() => {
+    if (value) setAt(value);
+  }, [value]);
+  const name = usePlaceName(open && at, value?.area);
+  const done = () =>
+    onDone({
+      lat: at.lat,
+      lng: at.lng,
+      label: name.split(", ")[0] || "Pinned location",
+      area: name.split(", ").slice(1).join(", ")
+    });
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Put the pin on your door"
+      tall
+      foot={
+        <Button wide disabled={!at?.lat} onClick={done}>
+          Deliver here
+        </Button>
+      }
+    >
+      {open && at?.lat && (
+        <PinPicker spot={at} name={name} onMove={p => setAt(x => ({ ...x, ...p, acc: 0 }))} />
+      )}
+      <p className="muted">You can add the house number and a landmark when you order.</p>
+    </Sheet>
+  );
+}
+
+/** While the phone works out where it is: a pulse, and a way out. */
+function Locating({ onCancel }) {
+  return (
+    <div className="locating" role="status">
+      <div className="locating-dot" aria-hidden>
+        <i />
+        <i />
+        <i />
+        <LocateFixed size={30} />
+      </div>
+      <b>Finding your location</b>
+      <span className="muted">If your phone asks, allow location. It's most accurate outdoors.</span>
+      <Button kind="text" onClick={onCancel}>
+        Search instead
+      </Button>
+    </div>
   );
 }

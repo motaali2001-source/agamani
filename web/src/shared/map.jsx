@@ -23,6 +23,15 @@ const canDraw = () => {
     return false;
   }
 };
+/** Starts fetching the map code before a screen needs it, so the map opens without a wait. */
+export const warmMap = () => (canDraw() ? loadLibrary().catch(() => null) : null);
+/** What the map area shows while the streets arrive. */
+export const MapLoading = () => (
+  <div className="map-loading" role="status">
+    <span className="map-spin" aria-hidden />
+    Loading map
+  </div>
+);
 
 const ICON = {
   shop: '<path d="M3 9 5 4h14l2 5M4 9v10a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/>',
@@ -245,6 +254,10 @@ export function LiveMap({
       <div ref={box} className="map-box" />
       {mode !== "streets" && (
         <PlainMap markers={markers} route={route} center={center} onPick={onPick} pad={pad} />
+      )}
+      {mode === "wait" && <MapLoading />}
+      {mode === "plain" && onPick && (
+        <p className="map-note">Streets couldn&apos;t load. Tap to move the pin, or search for your area.</p>
       )}
       {onPick && (
         <div className="map-target" aria-hidden>

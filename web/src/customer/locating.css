@@ -1,0 +1,73 @@
+/* Choosing a place: how sure the phone is, and the pulse while it finds itself. */
+.pick-acc {
+  margin: -6px 0 14px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--flame-pale);
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+/* finding the phone's position */
+.locating {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 52px 12px 28px;
+  text-align: center;
+}
+.locating b {
+  font-size: 18px;
+  margin-top: 38px;
+}
+.locating .muted {
+  max-width: 290px;
+}
+.locating-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--flame);
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(214 60 15 / 0.35);
+}
+.locating-dot svg {
+  position: relative;
+  animation: breathe 1.6s ease-in-out infinite;
+}
+.locating-dot i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--flame);
+  animation: ripple 2.4s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+}
+.locating-dot i:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.locating-dot i:nth-child(3) {
+  animation-delay: 1.6s;
+}
+@keyframes ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .locating-dot i,
+  .locating-dot svg {
+    animation: none;
+  }
+  .locating-dot i {
+    opacity: 0;
+  }
+}
