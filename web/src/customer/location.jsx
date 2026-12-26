@@ -361,7 +361,7 @@ function SpotSheet({ value, onClose, onDone }) {
       lat: at.lat,
       lng: at.lng,
       label: name.split(", ")[0] || "Pinned location",
-      area: name.split(", ").slice(1).join(", ")
+      area: name.split(", ").slice(1).join(", ") || "Pinned on the map"
     });
   return (
     <Sheet
