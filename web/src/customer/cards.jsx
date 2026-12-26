@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { BadgePercent, Bookmark, Clock3, Zap } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { Bookmark, Clock3 } from "lucide-react";
 import { kmText } from "../../../lib/core/util.js";
 import { Diet, IconButton, Photo, Rating, cx } from "../shared/ui.jsx";
 import { Link, useRouter } from "../shared/router.jsx";
@@ -9,10 +9,16 @@ import { useStore } from "./store.jsx";
 import "./cards.css";
 // Restaurants: as cards in a list, as small tiles in a row, and as a heading over a few of their dishes.
 
+/** "25 to 30 mins" */
+export const soon = eta => eta.text.replace("min", "mins");
+
 const STEP = 12,
   seen = new Map(); // how far each list had grown, for coming back to it
-/** Restaurants as cards: the open ones, then those that open later. A long list grows as it is scrolled. */
-export function Places({ cards, eager = 0 }) {
+/**
+ * Restaurants as cards: the open ones, then those that open later. A long list grows as it is scrolled.
+ * between: { 2: something } puts something after the second open one.
+ */
+export function Places({ cards, eager = 0, between }) {
   const { path } = useRouter(),
     [most, setMost] = useState(() => seen.get(path) || STEP),
     end = useRef(null),
@@ -31,18 +37,31 @@ export function Places({ cards, eager = 0 }) {
     watch.observe(end.current);
     return () => watch.disconnect();
   }, [path, most, more]);
+  const inside = n => between?.[n] && <div className="places-row">{between[n]}</div>;
+  // With few restaurants open, whatever was meant for further down comes after the last one.
+  const rest = Object.keys(between || {}).filter(n => between[n] && n > open.length);
   return (
     <>
       {open.length > 0 && (
         <div className="places">
           {open.slice(0, most).map((c, i) => (
-            <PlaceCard key={c.id} card={c} eager={i < eager} />
+            <Fragment key={c.id}>
+              <PlaceCard card={c} eager={i < eager} />
+              {inside(i + 1)}
+            </Fragment>
+          ))}
+        </div>
+      )}
+      {rest.length > 0 && (
+        <div className="places places-after">
+          {rest.map(n => (
+            <Fragment key={n}>{inside(n)}</Fragment>
           ))}
         </div>
       )}
       {later.length > 0 && (
         <>
-          {open.length > 0 && <h2 className="caps places-later">Opening later</h2>}
+          {open.length > 0 && <h2 className="heading places-later">Opening later</h2>}
           <div className={cx("places", !open.length && "asleep")}>
             {later.map(c => (
               <PlaceCard key={c.id} card={c} />
@@ -66,6 +85,8 @@ function useOpenPlace(card) {
     go(`/r/${card.slug}`);
   };
 }
+/** The kinds of food, without repeating what the green mark already says. */
+export const kinds = card => card.cuisines.filter(c => !(card.veg && /^pure veg/i.test(c)));
 /** "20% off up to ₹100 above ₹349" in two parts, the first in the capitals offers are written in: "20% OFF". */
 export const offerParts = text => {
   const [, what, rest] = /^(\S+ off|Free delivery)\s*(.*)$/.exec(text) || [];
@@ -77,7 +98,7 @@ const Save = ({ card }) => {
     on = favs.includes(card.id);
   return (
     <IconButton
-      icon={p => <Bookmark {...p} fill={on ? "currentColor" : "rgb(20 22 32 / .35)"} />}
+      icon={p => <Bookmark {...p} fill={on ? "currentColor" : "none"} />}
       className={cx("save", on && "on")}
       label={on ? `Remove ${card.name} from your saved restaurants` : `Save ${card.name}`}
       aria-pressed={on}
@@ -97,7 +118,8 @@ function PlaceCard({ card, eager = false }) {
         ? dishes
         : [{ photo: card.photo }, ...dishes.filter(d => d.photo !== card.photo)]
     ).slice(0, 5),
-    [off, terms] = card.offer ? offerParts(card.offer.text) : [];
+    [off, terms] = card.offer ? offerParts(card.offer.text) : [],
+    [upTo, above] = (terms || "").split(/\s*(?=above )/);
   return (
     <article className={cx("place-card", !card.open && "shut")}>
       <a href={`/r/${card.slug}`} aria-label={`${card.name}, ${card.cuisines.join(", ")}`} onClick={open}>
@@ -121,44 +143,47 @@ function PlaceCard({ card, eager = false }) {
               </figure>
             ))}
           </div>
-          {photos.length > 1 && (
-            <span className="dots" aria-hidden>
-              {photos.map((_, i) => (
-                <i key={i} className={i === at ? "on" : ""} />
-              ))}
-            </span>
-          )}
-          {!card.open && <span className="place-shut">{card.reason}</span>}
+          <div className="place-foot">
+            {card.open && off && (
+              <span className="place-off">
+                <b>{[off, above ? upTo : terms].filter(Boolean).join(" ")}</b>
+                {above}
+              </span>
+            )}
+            {!card.open && <span className="place-shut">{card.reason}</span>}
+            {photos.length > 1 && (
+              <span className="dots" aria-hidden>
+                {photos.map((_, i) => (
+                  <i key={i} className={i === at ? "on" : ""} />
+                ))}
+              </span>
+            )}
+          </div>
         </div>
         <div className="place-text">
           <h3>{card.name}</h3>
-          <Rating value={card.rating} />
+          <Rating value={card.rating} big />
           <p>
-            <Clock3 size={15} strokeWidth={2.4} aria-hidden />
-            <span>{card.open ? card.eta.text.replace("min", "mins") : "Closed now"}</span>
-            <span>{kmText(card.km)}</span>
-            {card.cost2 > 0 && (
-              <span>
-                <Price value={card.cost2}> for two</Price>
-              </span>
-            )}
-          </p>
-          <p className="place-kind">
             {card.veg && (
               <span className="pure">
                 <Diet kind="veg" />
-                Pure Veg
+                Pure veg
               </span>
             )}
-            <span>{card.cuisines.slice(0, 3).join(", ")}</span>
+            <span>{kinds(card).slice(0, 3).join(", ")}</span>
           </p>
-          {off && (
-            <p className="place-offer">
-              <BadgePercent size={19} aria-hidden />
-              <b>{off}</b>
-              <span>{terms}</span>
-            </p>
-          )}
+          <p className="place-when">
+            <b>
+              {[card.open && soon(card.eta), kmText(card.km)].filter(Boolean).join(", ")}
+              {card.cost2 > 0 && (
+                <Price value={card.cost2} before=", ">
+                  {" "}
+                  for two
+                </Price>
+              )}
+            </b>
+            {card.featured && <small>Featured</small>}
+          </p>
         </div>
       </a>
       <Save card={card} />
@@ -169,24 +194,16 @@ function PlaceCard({ card, eager = false }) {
 /** A small tile, three across on a phone. */
 export function PlaceTile({ card }) {
   const open = useOpenPlace(card),
-    [off, terms] = card.offer ? offerParts(card.offer.text) : [];
+    [off] = card.offer ? offerParts(card.offer.text) : [];
   return (
     <a className={cx("place-tile", !card.open && "shut")} href={`/r/${card.slug}`} onClick={open}>
       <span className="place-photo">
         <Photo src={card.photo} />
-        {off && card.open && (
-          <em>
-            {off}
-            <small>{terms.replace(/^up to \S+ /, "")}</small>
-          </em>
-        )}
+        {off && card.open && <em>{off}</em>}
       </span>
       <Rating value={card.rating} />
       <b>{card.name}</b>
-      <small className={card.open ? "soon" : ""}>
-        {card.open && card.eta.hi <= 25 && <Zap size={12} fill="currentColor" aria-hidden />}
-        {card.open ? card.eta.text.replace("min", "mins") : card.reason}
-      </small>
+      <small>{card.open ? soon(card.eta) : card.reason}</small>
     </a>
   );
 }
@@ -207,11 +224,11 @@ export function PlaceDishes({ card, items }) {
         <span>
           <b>{card.name}</b>
           <small>
-            <Clock3 size={14} strokeWidth={2.4} aria-hidden />
-            {card.open ? card.eta.text.replace("min", "mins") : card.reason}, {kmText(card.km)}
+            <Clock3 size={15} strokeWidth={2.4} aria-hidden />
+            {card.open ? soon(card.eta) : card.reason}, {kmText(card.km)}
           </small>
         </span>
-        <Rating value={card.rating} />
+        <Rating value={card.rating} big />
       </Link>
       <div className="rail">
         {items.map(it => (

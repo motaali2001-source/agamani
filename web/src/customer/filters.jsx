@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BadgePercent, Clock3, SlidersHorizontal, Star } from "lucide-react";
+import { SlidersHorizontal } from "lucide-react";
 import { Button, Chip, Segmented, Sheet, Switch } from "../shared/ui.jsx";
 import { useStore } from "./store.jsx";
 // Sorting and filtering a list of restaurants: a row of chips, and a panel with everything.
@@ -38,13 +38,13 @@ export function Filters({ value: f, onChange, cuisines = [], count }) {
         <Chip icon={SlidersHorizontal} on={used > 0 || undefined} onClick={() => setOpen(true)}>
           {used ? `Filters (${used})` : "Filters"}
         </Chip>
-        <Chip icon={Clock3} on={f.fast} onClick={() => flip("fast")}>
+        <Chip on={f.fast} onClick={() => flip("fast")}>
           Under 30 mins
         </Chip>
-        <Chip icon={BadgePercent} on={f.offers} onClick={() => flip("offers")}>
+        <Chip on={f.offers} onClick={() => flip("offers")}>
           Offers
         </Chip>
-        <Chip icon={Star} on={f.rated} onClick={() => flip("rated")}>
+        <Chip on={f.rated} onClick={() => flip("rated")}>
           Rating 4.0+
         </Chip>
         <Chip on={f.open} onClick={() => flip("open")}>

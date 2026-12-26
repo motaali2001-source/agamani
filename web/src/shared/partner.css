@@ -309,6 +309,31 @@ main > .empty .empty-icon,
   }
 }
 
+/* a message from the Agamani team */
+.news {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 14px 6px 14px 15px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: #fff;
+}
+.news > svg {
+  margin-top: 1px;
+}
+.news b {
+  font-size: 17px;
+}
+.news p {
+  margin-top: 2px;
+  color: #d6d7dd;
+  font-size: 15px;
+}
+.news .icon-btn {
+  margin-top: -8px;
+}
+
 /* a line that opens or chooses something */
 .jump-row {
   display: flex;

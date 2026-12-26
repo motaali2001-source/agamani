@@ -9,10 +9,10 @@ const root = path.resolve(import.meta.dirname, "../web/public");
 const icon = (tile, letter, { round = 22, size = 1 } = {}) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="${round}" fill="${tile}"/><path transform="translate(50 50) scale(${size}) translate(-50 -50)" fill="${letter}" d="${LETTER.path}"/></svg>`;
 const APPS = {
-  customer: ["#e1203a", "#fff"],
-  restaurant: ["#1a1d29", "#fff"],
+  customer: ["#c8102e", "#fff"],
+  restaurant: ["#1b1b1f", "#fff"],
   rider: ["#14713a", "#fff"],
-  admin: ["#fff", "#e1203a"]
+  admin: ["#fff", "#c8102e"]
 };
 
 fs.writeFileSync(path.join(root, "icons/icon.svg"), icon(...APPS.customer));
@@ -41,9 +41,10 @@ await shoot(
   96,
   "icons/badge.png"
 );
+const font = `data:font/woff2;base64,${fs.readFileSync(path.join(root, "fonts/anek.woff2")).toString("base64")}`;
 const photo = `data:image/webp;base64,${fs.readFileSync(path.join(root, "food/tall/brass-thali.webp")).toString("base64")}`;
 await shoot(
-  `<style>body{width:1200px;height:630px;background:#e1203a;color:#fff;font-family:sans-serif;position:relative;overflow:hidden}i{position:absolute;inset:0 0 0 500px;background:url(${photo}) center/cover;clip-path:ellipse(82% 108% at 88% 50%)}div{position:absolute;left:72px;top:206px}div svg{width:400px;height:auto}p{font-size:35px;margin-top:26px;width:420px;line-height:1.3;font-weight:500}</style><i></i><div><svg viewBox="${WORD.box}"><path fill="#fff" d="${WORD.path}"/></svg><p>Food from restaurants near you, delivered hot.</p></div>`,
+  `<style>@font-face{font-family:Anek;src:url(${font});font-weight:400 800}body{width:1200px;height:630px;background:#c8102e;color:#fff;font-family:Anek,sans-serif;position:relative;overflow:hidden}i{position:absolute;inset:0 0 0 500px;background:url(${photo}) center/cover;clip-path:ellipse(82% 108% at 88% 50%)}div{position:absolute;left:72px;top:206px}div svg{width:400px;height:auto}p{font-size:40px;margin-top:26px;width:440px;line-height:1.2;font-weight:600}</style><i></i><div><svg viewBox="${WORD.box}"><path fill="#fff" d="${WORD.path}"/></svg><p>Food from restaurants near you, delivered hot.</p></div>`,
   1200,
   630,
   "og.jpg",

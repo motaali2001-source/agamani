@@ -2,7 +2,7 @@
 // Menus, prices and orders are never served from here; they always come fresh from the server.
 
 // Raise the number to throw away what phones have kept, for example after new icons or photos.
-const KEPT = 2;
+const KEPT = 3;
 const PAGES = `agamani-pages-${KEPT}`,
   FILES = `agamani-files-${KEPT}`,
   PHOTOS = `agamani-photos-${KEPT}`;
@@ -56,7 +56,7 @@ self.addEventListener("fetch", event => {
     url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
   if (request.mode === "navigate") event.respondWith(page(request, url.pathname));
-  else if (url.pathname.startsWith("/assets/")) event.respondWith(keep(request, FILES, 120));
+  else if (/^\/(assets|fonts)\//.test(url.pathname)) event.respondWith(keep(request, FILES, 120));
   else if (/^\/(food|icons)\//.test(url.pathname)) event.respondWith(keep(request, PHOTOS, 150));
 });
 

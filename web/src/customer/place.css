@@ -1,31 +1,23 @@
 /* a restaurant: its photo, the facts that decide an order, then the menu */
 .place-cover {
   position: relative;
-  height: min(76vw, 330px);
-  background: #e6e8ec;
+  height: min(68vw, 320px);
+  background: #e6e7eb;
 }
 .place-cover-photo {
   position: absolute;
   inset: 0;
 }
-.place-cover::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 110px;
-  background: linear-gradient(rgb(12 8 6 / 0.5), transparent);
-  pointer-events: none;
-}
 .place-cover > .icon-btn {
   position: absolute;
   z-index: 2;
   left: 12px;
-  top: calc(10px + var(--safe-t));
+  top: calc(12px + var(--safe-t));
 }
 .place-bar {
   position: absolute;
   z-index: 5;
-  top: calc(10px + var(--safe-t));
+  top: calc(12px + var(--safe-t));
   left: 12px;
   right: 12px;
   display: flex;
@@ -37,8 +29,8 @@
 .place-sheet {
   position: relative;
   z-index: 3;
-  margin-top: -30px;
-  padding: 22px var(--gutter) 6px;
+  margin-top: -28px;
+  padding: 20px var(--gutter) 8px;
   border-radius: 26px 26px 0 0;
   background: var(--paper);
 }
@@ -49,53 +41,47 @@
   gap: 16px;
 }
 .place-title h1 {
-  font-size: clamp(27px, 7.8vw, 36px);
-  font-weight: 830;
-  letter-spacing: -0.035em;
+  font-size: clamp(28px, 8vw, 38px);
   line-height: 1.05;
 }
 .place-title p {
-  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 5px;
   color: var(--ink-2);
 }
 .place-stars {
   display: grid;
   justify-items: center;
-  gap: 5px;
+  gap: 4px;
   flex: none;
 }
 .place-stars small {
-  font-size: 12.5px;
+  font-size: 13.5px;
   text-decoration: underline;
-  text-decoration-style: dotted;
+  text-decoration-color: var(--ink-3);
   text-underline-offset: 3px;
 }
 .place-facts {
   display: grid;
   gap: 7px;
-  margin: 16px 0 0;
-  font-size: 15.5px;
+  margin: 14px 0 0;
 }
 .place-facts li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
 }
 .place-facts svg {
+  flex: none;
   color: var(--ink-2);
 }
 .place-facts li:first-child svg {
   color: var(--leaf);
 }
-.place-sheet > .pure {
-  margin-bottom: 7px;
-  font-size: 14px;
-}
-.place-facts b {
-  font-weight: 720;
-}
 .place-sheet .strip {
-  margin-top: 14px;
+  margin-top: 13px;
 }
 .offer-line {
   display: grid;
@@ -103,16 +89,15 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  margin-top: 18px;
-  padding: 13px 14px;
+  margin-top: 15px;
+  padding: 11px 13px;
   border-radius: 16px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--sky-pale);
   text-align: left;
   overflow: hidden;
 }
 .offer-line > svg {
-  color: var(--offer);
+  color: var(--sky);
 }
 .offer-line > span {
   display: grid;
@@ -125,37 +110,32 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.offer-line b {
-  font-size: 15.5px;
-  font-weight: 720;
-}
 .offer-line em {
   display: flex;
   align-items: center;
-  color: var(--flame);
-  font-size: 14px;
+  color: var(--sky);
+  font-size: 15px;
   font-style: normal;
-  font-weight: 660;
+  font-weight: 700;
 }
 .place-said {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
-  margin-top: 14px;
+  margin-top: 13px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 15px;
   white-space: nowrap;
   overflow: hidden;
 }
 .place-said b {
   color: var(--ink);
-  font-weight: 640;
 }
 .place-said b + b::before {
   content: ", ";
-  margin-left: -8px;
-  font-weight: 440;
+  margin-left: -7px;
+  font-weight: 450;
 }
 .place-said svg {
   flex: none;
@@ -170,7 +150,7 @@
   position: sticky;
   top: 0;
   z-index: 14;
-  padding: 10px var(--gutter) 0;
+  padding: calc(10px + var(--safe-t)) var(--gutter) 0;
   background: var(--paper);
   box-shadow: 0 1px 0 var(--line);
 }
@@ -180,19 +160,16 @@
   gap: 8px;
 }
 .menu-tools .seek {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
+  height: 46px;
   border-radius: 14px;
 }
 .menu-tools .seek input {
-  padding: 0 8px;
-  font-size: 16px;
+  padding: 0 9px;
   text-overflow: ellipsis;
 }
 .menu-back {
   width: 0;
-  margin: 0 -4px 0 -4px;
+  margin: 0 -4px;
   opacity: 0;
   overflow: hidden;
   transition:
@@ -209,9 +186,6 @@
   padding-top: 10px;
   padding-bottom: 11px;
 }
-.menu-chips .chip {
-  height: 36px;
-}
 .menu-chips .pure {
   align-self: center;
   padding-right: 4px;
@@ -222,12 +196,10 @@
 .menu-list section + section {
   margin: 0 calc(var(--gutter) * -1);
   padding: 0 var(--gutter);
-  border-top: 12px solid var(--mist);
+  border-top: 10px solid var(--mist);
 }
 .menu-list h2 {
-  font-size: 20px;
-  font-weight: 760;
-  letter-spacing: -0.02em;
+  font-size: 21px;
 }
 .menu-list h2 button {
   display: flex;
@@ -236,7 +208,6 @@
   width: 100%;
   min-height: 60px;
   padding-top: 6px;
-  letter-spacing: inherit;
   text-align: left;
 }
 .menu-list h2 svg {
@@ -246,7 +217,10 @@
 .menu-list h2 [aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
-/* the black button that lists every section */
+.menu-list section .dish:first-of-type {
+  padding-top: 6px;
+}
+/* the dark button that lists every section */
 .menu-fab {
   position: fixed;
   z-index: 18;
@@ -255,12 +229,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 46px;
+  height: 48px;
   padding: 0 19px 0 16px;
-  border-radius: 23px;
-  background: #1c1c1f;
+  border-radius: 16px;
+  background: var(--ink);
   color: #fff;
-  font-weight: 720;
+  font-weight: 700;
   box-shadow: 0 10px 26px -8px rgb(0 0 0 / 0.55);
   transition: bottom 0.3s var(--ease);
 }
@@ -271,9 +245,6 @@ body:has(.live-bar) .menu-fab {
 body:has(.cart-bar):has(.live-bar) .menu-fab {
   bottom: calc(166px + var(--safe-b));
 }
-.menu-list section .dish:first-of-type {
-  padding-top: 8px;
-}
 .place-legal {
   display: grid;
   justify-items: start;
@@ -282,7 +253,7 @@ body:has(.cart-bar):has(.live-bar) .menu-fab {
   padding: 22px var(--gutter) 34px;
   background: var(--mist);
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 15px;
 }
 .place-legal p {
   display: flex;
@@ -290,23 +261,6 @@ body:has(.cart-bar):has(.live-bar) .menu-fab {
 }
 .place-legal svg {
   flex: none;
-}
-.place-legal .link {
-  padding: 4px 0;
-}
-.jump-row {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  padding: 14px 0;
-  font-size: 17px;
-}
-.jump-row + .jump-row {
-  border-top: 1px solid var(--line);
-}
-.jump-row b {
-  color: var(--ink-3);
-  font-weight: 560;
 }
 /* an offer, on its own line */
 .voucher {
@@ -321,33 +275,29 @@ body:has(.cart-bar):has(.live-bar) .menu-fab {
 .voucher > div {
   display: grid;
   justify-items: start;
-  gap: 2px;
+  gap: 1px;
   flex: 1;
   min-width: 0;
 }
 .voucher b {
-  font-size: 21px;
+  font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.02em;
 }
-.voucher span {
+.voucher > div > span {
   color: var(--ink-2);
-  font-size: 14.5px;
-}
-.voucher .btn span {
-  color: inherit;
 }
 .voucher code {
-  margin-top: 6px;
-  padding: 5px 9px;
-  border: 1.4px dashed var(--flame);
+  margin: 6px 0 2px;
+  padding: 6px 9px;
+  border: 1.5px dashed var(--sky);
   border-radius: 8px;
-  color: var(--flame-deep);
-  font: 740 13px/1 var(--font);
-  letter-spacing: 0.05em;
+  background: var(--sky-pale);
+  color: var(--sky);
+  font: 800 14px/1 var(--font);
 }
 .voucher.off b,
 .voucher.off code {
+  background: none;
   color: var(--ink-2);
   border-color: var(--ink-3);
 }
@@ -380,16 +330,15 @@ body:has(.cart-bar):has(.live-bar) .menu-fab {
 }
 .review-top > div {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   color: var(--ink-2);
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.35;
 }
 .review-top strong {
   color: var(--ink);
-  font-size: 54px;
-  font-weight: 830;
-  letter-spacing: -0.05em;
+  font-size: 56px;
+  font-weight: 800;
   line-height: 0.95;
 }
 .review-top ol {
@@ -401,13 +350,12 @@ body:has(.cart-bar):has(.live-bar) .menu-fab {
   align-items: center;
   gap: 9px;
   color: var(--ink-2);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+  font-size: 14px;
 }
 .review-top li i {
   position: relative;
   flex: 1;
-  height: 7px;
+  height: 8px;
   border-radius: 4px;
   background: var(--mist);
   overflow: hidden;
@@ -435,14 +383,13 @@ body:has(.cart-bar):has(.live-bar) .menu-fab {
   margin-left: auto;
 }
 .review .muted {
-  font-size: 14px;
+  font-size: 15px;
 }
 .review blockquote {
   margin: 10px 0 0;
   padding: 10px 14px;
   border-radius: 14px;
   background: var(--mist);
-  font-size: 15px;
 }
 @media (min-width: 760px) {
   .page.place {

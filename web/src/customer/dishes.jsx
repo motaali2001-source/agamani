@@ -1,21 +1,31 @@
 import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
+import { clock, inr, ist } from "../../../lib/core/util.js";
 import { useRouter } from "../shared/router.jsx";
-import { Diet, Photo, Stepper, cx } from "../shared/ui.jsx";
-import { Marks, Price } from "./dish-bits.jsx";
+import { Button, Diet, Photo, Sheet, Stepper, cx } from "../shared/ui.jsx";
+import { Marks, Price, Served } from "./dish-bits.jsx";
 import { flyToCart } from "./fly.js";
-import { ItemSheet, needsChoice } from "./item.jsx";
+import { ItemSheet, mostOf, needsChoice } from "./item.jsx";
 import { useStore } from "./store.jsx";
 import "./dishes.css";
 // Dishes and the Add button, the same everywhere a dish can be seen.
 
+/** Why a dish can't be added right now, in a word or two. */
+const offText = item => {
+  if (item.later) return "Not now";
+  if (!item.back) return "Sold out";
+  return ist(item.back).date === ist(Date.now()).date ? `Back ${clock(item.back)}` : "Back soon";
+};
+
 /** Add, or change how many. Dishes with sizes or extras open their panel first. */
 export function AddButton({ item, place, big = false }) {
-  const { cart, addLine, setQty } = useStore(),
+  const { cart, addLine, setQty, host } = useStore(),
     [open, setOpen] = useState(false),
+    [again, setAgain] = useState(false),
     box = useRef(null);
   const mine = cart.place?.id === place.id ? cart.lines.filter(l => l.id === item.id) : [],
     count = mine.reduce((n, l) => n + l.qty, 0),
+    last = mine.at(-1),
     choose = needsChoice(item);
   const add = async () => {
     if (choose) return setOpen(true);
@@ -29,16 +39,16 @@ export function AddButton({ item, place, big = false }) {
       size: "",
       extras: [],
       about: "",
-      note: ""
+      note: "",
+      most: item.most
     });
     if (added) flyToCart(box.current);
   };
   const change = n => {
-    if (n > count) return choose ? setOpen(true) : setQty(mine[0].key, n);
-    const last = mine.at(-1);
-    setQty(last.key, last.qty - 1);
+    if (n < count) return setQty(last.key, last.qty - 1);
+    return choose ? setAgain(true) : setQty(last.key, n);
   };
-  if (!item.on) return <span className="sold">{item.back ? "Back soon" : "Sold out"}</span>;
+  if (!item.on) return <span className="sold">{offText(item)}</span>;
   return (
     <span
       className={cx("add", big && "big", choose && "choose")}
@@ -46,7 +56,7 @@ export function AddButton({ item, place, big = false }) {
       onClick={e => e.stopPropagation()}
     >
       {count ? (
-        <Stepper small={!big} value={count} onChange={change} label={item.name} />
+        <Stepper small={!big} value={count} max={mostOf(item)} onChange={change} label={item.name} />
       ) : (
         <button
           type="button"
@@ -61,6 +71,46 @@ export function AddButton({ item, place, big = false }) {
       )}
       {choose && <small>customisable</small>}
       {choose && <ItemSheet item={item} place={place} open={open} onClose={() => setOpen(false)} />}
+      {choose && (
+        <Sheet
+          open={again}
+          onClose={() => setAgain(false)}
+          title="Same as last time?"
+          plain
+          foot={
+            <div className="pair">
+              <Button
+                kind="line"
+                onClick={() => {
+                  setAgain(false);
+                  setOpen(true);
+                }}
+              >
+                Choose again
+              </Button>
+              <Button
+                onClick={() => {
+                  setQty(last.key, last.qty + 1);
+                  setAgain(false);
+                }}
+              >
+                Repeat last
+              </Button>
+            </div>
+          }
+        >
+          {last && (
+            <div className="line plain">
+              <Diet kind={item.diet} />
+              <span>
+                <b>{item.name}</b>
+                <small>{[last.about || "As it comes", last.note].filter(Boolean).join(". ")}</small>
+              </span>
+              {!host && <strong>{inr(last.unit)}</strong>}
+            </div>
+          )}
+        </Sheet>
+      )}
     </span>
   );
 }
@@ -79,8 +129,11 @@ export function DishRow({ item, place, twice = false }) {
           <Marks item={item} />
           <b>{item.name}</b>
           <span className="dish-price">
-            <Price value={item.price}>{item.sizes.length > 0 && <small>onwards</small>}</Price>
+            <Price value={item.price} was={item.was}>
+              {item.sizes.length > 0 && <small>onwards</small>}
+            </Price>
           </span>
+          <Served item={item} />
           {item.descr && <span className="dish-about">{item.descr}</span>}
         </button>
       </div>
@@ -121,7 +174,7 @@ export function DishCard({ item, place, from }) {
       </div>
       <div className="dish-card-foot">
         <span>
-          <Price value={item.price} />
+          <Price value={item.price} was={item.was} />
         </span>
         <AddButton item={item} place={place} />
       </div>

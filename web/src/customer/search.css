@@ -1,63 +1,70 @@
 .search {
+  max-width: none;
+}
+.search > .pad {
   max-width: 1000px;
+  margin: 0 auto;
 }
 .search-top {
   position: sticky;
   top: 0;
   z-index: 15;
-  padding: calc(10px + var(--safe-t)) var(--gutter) 0;
   background: var(--paper);
 }
-.search-top .seek {
+.search-bar {
+  padding: calc(12px + var(--safe-t)) max(var(--gutter), calc(50vw - 500px + var(--gutter))) 14px;
+  border-radius: 0 0 24px 24px;
+  background: var(--flame);
+}
+.search-bar .seek {
   padding-left: 4px;
-  box-shadow: 0 0 0 1px var(--line);
 }
-.search-top .seek:focus-within,
+.search-bar .seek:focus-within,
 .seek.hear {
-  box-shadow: 0 0 0 1.5px var(--flame);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.35);
 }
-.search-top .seek input {
+.search-bar .seek input {
   padding: 0 6px;
 }
-.search-top .seek .icon-btn:first-child svg {
-  color: var(--ink);
+.search-bar .seek .icon-btn:last-child svg {
+  color: var(--ink-2);
 }
 .search-tabs {
   display: flex;
-  margin: 6px calc(var(--gutter) * -1) 0;
+  max-width: 1000px;
+  margin: 0 auto;
   border-bottom: 1px solid var(--line);
 }
 .search-tabs button {
   position: relative;
   flex: 1;
-  height: 46px;
+  height: 50px;
   color: var(--ink-2);
-  font-weight: 620;
+  font-size: 17px;
+  font-weight: 700;
 }
 .search-tabs [aria-selected="true"] {
   color: var(--flame);
-  font-weight: 720;
 }
 .search-tabs [aria-selected="true"]::after {
   content: "";
   position: absolute;
-  inset: auto 14% 0;
+  inset: auto 14% -1px;
   height: 3px;
   border-radius: 3px 3px 0 0;
   background: var(--flame);
 }
 .search-chips {
   gap: 8px;
+  max-width: 1000px;
+  margin: 0 auto;
   padding-top: 11px;
   padding-bottom: 11px;
-}
-.search-chips .chip {
-  height: 36px;
 }
 .search .place-dishes:first-child {
   padding-top: 6px;
 }
-.search .caps {
+.search .heading {
   margin: 14px 0;
 }
 .recent {
@@ -78,8 +85,8 @@
   display: grid;
   justify-items: center;
   gap: 7px;
-  font-size: 14px;
-  font-weight: 580;
+  font-size: 15px;
+  font-weight: 650;
 }
 .mind .photo {
   width: 74px;

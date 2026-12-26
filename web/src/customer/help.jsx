@@ -113,7 +113,7 @@ export function HelpPage() {
         </section>
         {data?.tickets.length > 0 && (
           <>
-            <h2 className="caps">Your messages</h2>
+            <h2 className="heading">Your messages</h2>
             {data.tickets.map(t => (
               <Row
                 key={t.id}

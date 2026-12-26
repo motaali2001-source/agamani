@@ -25,7 +25,7 @@ export function OffersPage() {
   };
   return (
     <main className="page">
-      <TopBar title="Coupons and offers" onBack={() => back()} />
+      <TopBar title="Offers" onBack={() => back()} />
       <div className="pad">
         {error && !data ? (
           <Failed error={error} retry={refresh} />
@@ -37,11 +37,11 @@ export function OffersPage() {
           </Empty>
         ) : (
           <>
-            {data.offers.length > 0 && <h2 className="caps">For every restaurant</h2>}
+            {data.offers.length > 0 && <h2 className="heading">For every restaurant</h2>}
             {data.offers.map(o => (
               <Coupon key={o.code} o={o} on={cart.coupon === o.code} onUse={() => use(o.code)} />
             ))}
-            {places.length > 0 && <h2 className="caps">Restaurants with their own offers</h2>}
+            {places.length > 0 && <h2 className="heading">Restaurants with their own offers</h2>}
             <Places cards={places} />
           </>
         )}
@@ -73,7 +73,7 @@ function Coupon({ o, on, onUse }) {
         {o.ends > 0 && <small>Ends {day(o.ends)}</small>}
       </p>
       <button type="button" onClick={onUse} disabled={on}>
-        {on ? "Picked for your order" : "Tap to apply"}
+        {on ? "Picked for your order" : "Use this offer"}
       </button>
     </article>
   );
@@ -106,9 +106,7 @@ export function PlusPage() {
     <main className="page plus">
       <TopBar title="" onBack={() => back()} line={false} />
       <section>
-        <h1>
-          Agamani <span>Plus</span>
-        </h1>
+        <h1>Agamani Plus</h1>
         <p>Free delivery for {p.days} days</p>
         {user?.plusUntil > 0 && <p className="plus-on">You're a member until {day(user.plusUntil)}</p>}
         <ul>
@@ -124,7 +122,7 @@ export function PlusPage() {
         </ul>
       </section>
       <footer>
-        <Button kind="brass" wide busy={buy.busy} onClick={buy.run} disabled={!boot.pay.online}>
+        <Button wide busy={buy.busy} onClick={buy.run} disabled={!boot.pay.online}>
           {user?.plusUntil ? `Add ${p.days} days for ${inr(p.price)}` : `Join for ${inr(p.price)}`}
         </Button>
         <small>
@@ -192,7 +190,7 @@ export function WalletPage() {
               </small>
             </section>
           )}
-          {rows.length > 0 && <h2 className="caps">History</h2>}
+          {rows.length > 0 && <h2 className="heading">History</h2>}
           {rows.map(r => (
             <div key={r.id} className="money-row">
               <span>

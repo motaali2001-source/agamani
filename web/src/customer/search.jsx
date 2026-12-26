@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, Clock3, History, Mic, Star, X } from "lucide-react";
+import { ChevronLeft, History, Mic, X } from "lucide-react";
 import { api, query } from "../shared/api.js";
 import { buzz, useDebounced, useLoad, useStored } from "../shared/hooks.js";
 import { useRouter } from "../shared/router.jsx";
@@ -86,42 +86,44 @@ export function SearchPage() {
   return (
     <main className="page search" onClickCapture={keep}>
       <header className="search-top">
-        <form
-          className={cx("seek", voice.on && "hear")}
-          role="search"
-          onSubmit={e => {
-            e.preventDefault();
-            keep();
-            box.current.blur();
-          }}
-        >
-          <IconButton icon={ChevronLeft} label="Back" size={26} onClick={() => back()} />
-          <input
-            ref={box}
-            type="search"
-            value={q}
-            onChange={e => setQ(e.target.value)}
-            placeholder={voice.on ? "Listening" : "Restaurant or dish"}
-            aria-label="Search dishes and restaurants"
-            enterKeyHint="search"
-          />
-          {q ? (
-            <IconButton
-              icon={X}
-              label="Clear"
-              onClick={() => {
-                setQ("");
-                box.current.focus();
-              }}
+        <div className="search-bar">
+          <form
+            className={cx("seek", voice.on && "hear")}
+            role="search"
+            onSubmit={e => {
+              e.preventDefault();
+              keep();
+              box.current.blur();
+            }}
+          >
+            <IconButton icon={ChevronLeft} label="Back" size={26} onClick={() => back()} />
+            <input
+              ref={box}
+              type="search"
+              value={q}
+              onChange={e => setQ(e.target.value)}
+              placeholder={voice.on ? "Listening" : "Restaurant or dish"}
+              aria-label="Search dishes and restaurants"
+              enterKeyHint="search"
             />
-          ) : (
-            <IconButton
-              icon={Mic}
-              label={voice.on ? "Stop listening" : "Search by voice"}
-              onClick={() => (voice.on ? voice.stop() : voice.start())}
-            />
-          )}
-        </form>
+            {q ? (
+              <IconButton
+                icon={X}
+                label="Clear"
+                onClick={() => {
+                  setQ("");
+                  box.current.focus();
+                }}
+              />
+            ) : (
+              <IconButton
+                icon={Mic}
+                label={voice.on ? "Stop listening" : "Search by voice"}
+                onClick={() => (voice.on ? voice.stop() : voice.start())}
+              />
+            )}
+          </form>
+        </div>
         {ask && (
           <>
             <div className="search-tabs" role="tablist">
@@ -141,16 +143,16 @@ export function SearchPage() {
               ))}
             </div>
             <div className="search-chips rail">
-              <Chip icon={Clock3} on={f.fast} onClick={() => setF({ ...f, fast: !f.fast })}>
+              <Chip on={f.fast} onClick={() => setF({ ...f, fast: !f.fast })}>
                 Under 30 mins
               </Chip>
-              <Chip icon={Star} on={f.rated} onClick={() => setF({ ...f, rated: !f.rated })}>
+              <Chip on={f.rated} onClick={() => setF({ ...f, rated: !f.rated })}>
                 Rating 4.0+
               </Chip>
               {!veg && (
                 <Chip on={f.veg} onClick={() => setF({ ...f, veg: !f.veg })}>
                   <Diet kind="veg" />
-                  Pure Veg
+                  Pure veg
                 </Chip>
               )}
             </div>
@@ -202,7 +204,7 @@ const Start = ({ recent, onClear, foods, onPick }) => (
     {recent.length > 0 && (
       <section className="recent">
         <div>
-          <h2 className="caps">Your recent searches</h2>
+          <h2 className="heading">Your last searches</h2>
           <button type="button" className="link" onClick={onClear}>
             Clear
           </button>
@@ -216,7 +218,7 @@ const Start = ({ recent, onClear, foods, onPick }) => (
         </div>
       </section>
     )}
-    <h2 className="caps">What's on your mind?</h2>
+    <h2 className="heading">What are you hungry for?</h2>
     <div className="mind">
       {foods.map(c => (
         <button type="button" key={c.name} onClick={() => onPick(c.name)}>

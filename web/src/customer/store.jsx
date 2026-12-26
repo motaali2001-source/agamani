@@ -15,7 +15,8 @@ const EMPTY = {
   kitchen: "",
   cutlery: false,
   leave: false,
-  doorNote: ""
+  doorNote: "",
+  other: null // { name, phone } of whoever receives it, when that is someone else
 };
 export const lineKey = l =>
   [l.id, l.size || "", [...(l.extras || [])].sort().join("+"), l.note || ""].join("|");

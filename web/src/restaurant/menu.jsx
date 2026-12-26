@@ -12,6 +12,7 @@ import {
   UtensilsCrossed
 } from "lucide-react";
 import { count, inr } from "../../../lib/core/util.js";
+import { MARKS } from "../../../lib/core/menu-list.js";
 import { api, saveFile } from "../shared/api.js";
 import {
   Button,
@@ -29,7 +30,7 @@ import {
   useSay
 } from "../shared/ui.jsx";
 import { useShop } from "./store.jsx";
-import { DishSheet, MARKS } from "./dish.jsx";
+import { DishSheet } from "./dish.jsx";
 import { BulkBar, ExtrasSheet, HeadingsSheet, ImportSheet } from "./menu-tools.jsx";
 import { soon } from "./tools.jsx";
 // The menu: every dish with its switch, tools for many at once, and an editor for one.

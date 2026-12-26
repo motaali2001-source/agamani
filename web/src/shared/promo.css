@@ -1,0 +1,70 @@
+/* a banner, the same in the customer app and in the owner's panel where it is made */
+.promo {
+  --ground: var(--ink);
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-height: 164px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--ground);
+  color: #fff;
+  text-align: left;
+}
+.promo.red {
+  --ground: var(--flame);
+}
+.promo.green {
+  --ground: var(--leaf);
+}
+.promo.gold {
+  --ground: #8f5600;
+}
+.promo.sky {
+  --ground: var(--sky);
+}
+.promo .photo {
+  position: absolute;
+  inset: 0 0 0 44%;
+  background: none;
+}
+/* the colour runs over the photo's edge, so the two read as one picture */
+.promo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--ground) 46%, transparent 80%);
+}
+.promo > div {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  max-width: 57%;
+  padding: 16px 0 16px 18px;
+}
+.promo b {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+.promo span {
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.3;
+}
+.promo .photo span {
+  max-width: none;
+}
+.promo em {
+  margin-top: 8px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 700;
+}

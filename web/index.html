@@ -8,7 +8,7 @@
       name="description"
       content="Order food online from restaurants near you in Panskura. Biryani, pizza, burgers, rolls, momo and more, with live tracking to your door."
     />
-    <meta name="theme-color" content="#e1203a" />
+    <meta name="theme-color" content="#c8102e" />
     <link rel="canonical" href="https://agamani.in/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Agamani" />
@@ -22,8 +22,7 @@
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple.png" />
     <link rel="manifest" href="/customer.webmanifest" />
-    <!-- the first banner's photo; a restaurant's page swaps in its own -->
-    <link rel="preload" as="image" href="/food/tall/mutton-biryani.webp" />
+    <link rel="preload" as="font" type="font/woff2" href="/fonts/anek.woff2" crossorigin />
     <style>
       /* the red opening screen, until the app has something to show */
       #splash {
@@ -32,7 +31,7 @@
         z-index: 90;
         display: grid;
         place-items: center;
-        background: #e1203a;
+        background: #c8102e;
         transition: opacity 0.3s;
         animation: splash-over 0.3s 12s forwards; /* goes by itself if something fails to load */
       }

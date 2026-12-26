@@ -32,6 +32,7 @@ export function ShopStore({ children }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+  usePoll(refresh, 15 * 60e3, { on: !!boot }); // the app stays open all day; news and settings still arrive
   const print = useCallback(o => printTicket(o, settings.current), []);
 
   /** Sounds and prints whatever arrived since the last look. */

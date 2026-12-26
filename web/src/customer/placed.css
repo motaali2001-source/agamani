@@ -7,7 +7,7 @@
   justify-items: center;
   gap: 4px;
   padding: 32px;
-  background: #1c7f42;
+  background: var(--leaf);
   color: #fff;
   text-align: center;
   animation: placed-in 0.5s var(--ease);
@@ -25,7 +25,7 @@
   margin-bottom: 26px;
   border-radius: 50%;
   background: #fff;
-  color: #1c7f42;
+  color: var(--leaf);
   animation: tick-in 0.5s 0.25s var(--ease) backwards;
 }
 .placed-tick::before,
@@ -47,14 +47,11 @@
 }
 .just-placed h2 {
   margin-bottom: 8px;
-  font-size: 34px;
-  font-weight: 830;
-  letter-spacing: -0.035em;
+  font-size: 38px;
 }
 .just-placed p {
   max-width: 34ch;
-  color: rgb(255 255 255 / 0.92);
-  font-size: 16.5px;
+  font-size: 18px;
 }
 /* a circle that opens from where the order button was */
 @keyframes placed-in {

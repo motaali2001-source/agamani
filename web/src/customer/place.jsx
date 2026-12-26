@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   MapPin,
+  Megaphone,
   MoreVertical,
   Search,
   Share2,
@@ -35,10 +36,11 @@ import {
   Rating,
   Row,
   Sheet,
+  Strip,
   cx,
   useSay
 } from "../shared/ui.jsx";
-import { offerParts } from "./cards.jsx";
+import { kinds, offerParts, soon } from "./cards.jsx";
 import { DishRow } from "./dishes.jsx";
 import { useStore } from "./store.jsx";
 import "./place.css";
@@ -139,16 +141,18 @@ export function PlacePage({ slug }) {
         </div>
       </header>
       <div className="place-sheet">
-        {card.veg && (
-          <span className="pure">
-            <Diet kind="veg" />
-            Pure Veg
-          </span>
-        )}
         <div className="place-title">
           <div>
             <h1>{card.name}</h1>
-            <p>{card.cuisines.join(", ")}</p>
+            <p>
+              {card.veg && (
+                <span className="pure">
+                  <Diet kind="veg" />
+                  Pure veg
+                </span>
+              )}
+              {kinds(card).join(", ")}
+            </p>
           </div>
           <button type="button" className="place-stars" onClick={() => setSheet("reviews")}>
             <Rating value={card.rating} big />
@@ -158,7 +162,9 @@ export function PlacePage({ slug }) {
         <ul className="place-facts">
           <li>
             <Clock3 size={18} strokeWidth={2.3} aria-hidden />
-            <b>{card.eta.text.replace("min", "mins")}</b> to {spot.label}
+            <span>
+              <b>{soon(card.eta)}</b> to {spot.label}
+            </span>
           </li>
           <li>
             <MapPin size={18} strokeWidth={2.3} aria-hidden />
@@ -166,10 +172,15 @@ export function PlacePage({ slug }) {
           </li>
         </ul>
         {(!card.open || card.far) && (
-          <p className="strip warn">
+          <Strip tone="warn" icon={Clock3}>
             {card.far ? `${card.name} doesn't deliver to this address.` : `${card.reason}.`}
             {!card.far && data.slots.length > 0 && " Add dishes now and choose a delivery time in your cart."}
-          </p>
+          </Strip>
+        )}
+        {info.notice && (
+          <Strip tone="sky" icon={Megaphone}>
+            {info.notice}
+          </Strip>
         )}
         {offers.length > 0 && <OfferTicker offers={offers} onOpen={() => setSheet("offers")} />}
         {taste.said.length > 0 && (
@@ -357,7 +368,7 @@ function MenuBar({ name, veg, has, q, onSearch, show, onShow, onBack }) {
           {veg ? (
             <span className="pure">
               <Diet kind="veg" />
-              Pure Veg restaurant
+              Pure veg
             </span>
           ) : (
             DIETS.filter(([k]) => has.has(k)).map(([k, t]) => (

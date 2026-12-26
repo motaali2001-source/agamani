@@ -14,7 +14,8 @@ import {
   IconButton,
   Photo,
   Progress,
-  cx,
+  Rating,
+  Tag,
   useSay
 } from "../shared/ui.jsx";
 import { Members } from "./members.jsx";
@@ -104,7 +105,7 @@ function OrderCard({ o, onRate }) {
     done = o.status === "delivered";
   const again = async () => (await orderAgain(o.rest, o.lines)) && go("/cart");
   return (
-    <article className={cx("past", live && "live", o.status === "cancelled" && "off")}>
+    <article className="past">
       <Link to={`/r/${o.rest.slug}`} className="past-shop">
         <Photo src={o.rest.photo} />
         <span>
@@ -129,9 +130,9 @@ function OrderCard({ o, onRate }) {
         <div>
           <span>
             <small>{when(o.created, Date.now())}</small>
-            <b className={cx(done && "is-done", o.status === "cancelled" && "is-off")}>
+            <Tag tone={done ? "good" : o.status === "cancelled" ? "bad" : "wait"}>
               {done ? "Delivered" : o.text}
-            </b>
+            </Tag>
           </span>
           <strong>
             {inr(o.total)}
@@ -156,11 +157,8 @@ function OrderCard({ o, onRate }) {
           <>
             {done && o.review ? (
               <span className="past-rated">
-                You rated
-                <b>
-                  {o.review.food}
-                  <Star size={13} fill="currentColor" aria-hidden />
-                </b>
+                You rated it
+                <Rating value={o.review.food} />
               </span>
             ) : done ? (
               <span className="past-stars">

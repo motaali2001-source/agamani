@@ -3,22 +3,22 @@ import { smallPhoto } from "../../../lib/core/photos.js";
 import { inr } from "../../../lib/core/util.js";
 import { Link, useRouter } from "../shared/router.jsx";
 import { Button, Photo, cx } from "../shared/ui.jsx";
-import { PlaceTile } from "./cards.jsx";
+import { PlaceTile, soon } from "./cards.jsx";
 import { DishCard } from "./dishes.jsx";
 import { useStore } from "./store.jsx";
-// The rows on the home screen between the filters and the list of restaurants.
+// The rows on the home screen, over the list of restaurants and in between them.
 
 export function Shelf({ id, title, to, more = "See all", children }) {
   return (
     <section className="shelf" aria-labelledby={`shelf-${id}`}>
       <div className="shelf-top">
-        <h2 id={`shelf-${id}`} className="caps">
+        <h2 id={`shelf-${id}`} className="heading">
           {title}
         </h2>
         {to && (
           <Link to={to} className="shelf-more">
             {more}
-            <ChevronRight size={16} aria-hidden />
+            <ChevronRight size={17} strokeWidth={2.5} aria-hidden />
           </Link>
         )}
       </div>
@@ -27,35 +27,34 @@ export function Shelf({ id, title, to, more = "See all", children }) {
   );
 }
 
-/** What are you hungry for: tapping one turns the whole list to it. */
+/** What are you hungry for: tapping one turns the whole list to it, tapping it again turns it back. */
 export function FoodStrip({ list, value, onChange }) {
   const pick = (e, name) => {
     onChange(name === value ? "" : name);
     e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   };
   return (
-    <div className="foods" role="tablist" aria-label="What's on your mind?">
-      {[{ name: "", photo: "/food/small/steel-thali.webp" }, ...list].map((c, i) => (
+    <div className="foods" role="group" aria-label="What are you hungry for?">
+      {list.map((c, i) => (
         <button
           type="button"
-          role="tab"
-          key={c.name || "all"}
-          aria-selected={value === c.name}
+          key={c.name}
+          aria-pressed={value === c.name}
           className={cx("food", value === c.name && "on")}
           onClick={e => pick(e, c.name)}
         >
           <Photo src={c.photo} eager={i < 7} />
-          <span>{c.name || "All"}</span>
+          <span>{c.name}</span>
         </button>
       ))}
     </div>
   );
 }
 
-/** Small tiles, three across and two rows deep. */
+/** Small tiles, three across. */
 export const Recommended = ({ cards }) => (
   <Shelf id="for-you" title="Recommended for you">
-    <div className={cx("rail tiles", cards.length < 6 && "one-row")}>
+    <div className="rail">
       {cards.map(c => (
         <PlaceTile key={c.id} card={c} />
       ))}
@@ -83,7 +82,7 @@ export function Again({ meals }) {
             <div className="again-foot">
               <span>
                 {!host && <b>{inr(m.total)}</b>}
-                <small>{m.open ? m.eta.text : m.reason}</small>
+                <small>{m.open ? soon(m.eta) : m.reason}</small>
               </span>
               <Button size="small" icon={RotateCcw} disabled={!m.open} onClick={() => again(m)}>
                 Reorder
@@ -98,7 +97,7 @@ export function Again({ meals }) {
 
 /** Short cuts: offers, a planner, and every collection with restaurants in it. */
 export const Explore = ({ picks, best }) => (
-  <Shelf id="explore" title="Explore">
+  <Shelf id="explore" title="More ways to choose">
     <div className="rail">
       {best && <Way to="/offers" title="Offers" text={best} photo="/food/small/burger.webp" />}
       <Way to="/decide" title="Plan a meal" text="Pick for me" photo="/food/small/brass-thali.webp" />

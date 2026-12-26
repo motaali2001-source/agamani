@@ -5,11 +5,13 @@ import { inr } from "../../../lib/core/util.js";
 import { share } from "../shared/device.js";
 import { Button, Diet, IconButton, Photo, Sheet, Stepper, cx, useSay } from "../shared/ui.jsx";
 import { flyToCart } from "./fly.js";
-import { Marks, Price } from "./dish-bits.jsx";
+import { Marks, Price, Served } from "./dish-bits.jsx";
 import { useStore } from "./store.jsx";
 import "./item.css";
 
 export const needsChoice = item => item.sizes.length > 0 || item.groups.length > 0;
+/** How many of a dish one order can hold: twenty, unless the restaurant says fewer. */
+export const mostOf = item => Math.min(20, item.most || 20);
 const ruleOf = g => {
   if (g.min === g.max) return `Choose ${g.min === 1 ? "one" : g.min}`;
   if (g.min) return `Choose ${g.min} to ${g.max}`;
@@ -25,7 +27,7 @@ const firstPicks = item =>
 
 /** One dish: its photo, sizes, extras and a note for the kitchen. */
 export function ItemSheet({ item, place, open, onClose }) {
-  const { addLine, host } = useStore(),
+  const { addLine, cart, host } = useStore(),
     say = useSay(),
     [size, setSize] = useState(""),
     [picked, setPicked] = useState(new Set()),
@@ -43,7 +45,9 @@ export function ItemSheet({ item, place, open, onClose }) {
   }, [open, item.id]);
   const all = useMemo(() => item.groups.flatMap(g => g.options), [item]),
     chosenSize = item.sizes.find(s => s.id === size),
-    extras = all.filter(o => picked.has(o.id));
+    extras = all.filter(o => picked.has(o.id)),
+    have = cart.place?.id === place.id ? cart.lines.filter(l => l.id === item.id) : [],
+    room = mostOf(item) - have.reduce((n, l) => n + l.qty, 0);
   const unit = (chosenSize ? chosenSize.price : item.price) + extras.reduce((a, o) => a + o.price, 0),
     missing = item.groups.find(g => g.options.filter(o => picked.has(o.id)).length < g.min);
   const flip = (g, o) =>
@@ -74,7 +78,8 @@ export function ItemSheet({ item, place, open, onClose }) {
       size,
       extras: [...picked],
       note: note.trim().slice(0, 120),
-      about: [chosenSize?.name, ...extras.map(e => e.name)].filter(Boolean).join(", ")
+      about: [chosenSize?.name, ...extras.map(e => e.name)].filter(Boolean).join(", "),
+      most: item.most
     });
     if (!added) return;
     flyToCart(foot.current);
@@ -88,7 +93,11 @@ export function ItemSheet({ item, place, open, onClose }) {
     }).catch(() => "");
     if (r === "copied") say.toast("Link copied");
   };
-  const ready = item.on && place.open;
+  const ready = item.on && place.open && room > 0;
+  let why = place.reason || "Closed now";
+  if (item.later) why = `Served ${item.times}`;
+  else if (!item.on) why = "Sold out";
+  else if (place.open) why = `Up to ${mostOf(item)} in one order`;
   return (
     <Sheet
       open={open}
@@ -98,14 +107,14 @@ export function ItemSheet({ item, place, open, onClose }) {
         <div className="item-foot" ref={foot}>
           {ready ? (
             <>
-              <Stepper value={qty} onChange={setQty} min={1} label={item.name} />
+              <Stepper value={qty} onChange={setQty} min={1} max={room} label={item.name} />
               <Button onClick={add} wide>
                 Add{host ? " to cart" : ` ${inr(unit * qty)}`}
               </Button>
             </>
           ) : (
             <Button wide disabled>
-              {item.on ? place.reason || "Closed now" : "Sold out"}
+              {why}
             </Button>
           )}
         </div>
@@ -119,10 +128,11 @@ export function ItemSheet({ item, place, open, onClose }) {
         <Marks item={item} />
         <h2>{item.name}</h2>
         <b>
-          <Price value={chosenSize ? chosenSize.price : item.price} />
+          <Price value={chosenSize ? chosenSize.price : item.price} was={item.was} />
         </b>
         {item.descr && <p>{item.descr}</p>}
         {item.serves > 0 && <p>Serves {item.serves}</p>}
+        <Served item={item} />
       </div>
       {item.sizes.length > 0 && (
         <fieldset className="options sizes">

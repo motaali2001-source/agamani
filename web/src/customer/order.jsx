@@ -7,9 +7,11 @@ import {
   Gift,
   MapPin,
   NotebookPen,
+  Phone,
   PhoneCall,
   Printer,
   RotateCcw,
+  Send,
   ShieldCheck
 } from "lucide-react";
 import { clock, inr, when, whenIn } from "../../../lib/core/util.js";
@@ -27,6 +29,7 @@ import {
   Progress,
   Rating,
   StarPicker,
+  Strip,
   TopBar,
   cx,
   useSay
@@ -35,7 +38,7 @@ import { Bill } from "./bill.jsx";
 import { CancelSheet, ChatSheet, RateSheet } from "./order-sheets.jsx";
 import { Placed } from "./placed.jsx";
 import { useStore } from "./store.jsx";
-import { LiveHead, LiveView, ON_THE_WAY, RiderCard, minutes } from "./track.jsx";
+import { ChatButton, LiveHead, LiveView, ON_THE_WAY, RiderCard, minutes, talkWith } from "./track.jsx";
 import "./order.css";
 // One order, from waiting for a payment to asking how it was.
 
@@ -46,10 +49,16 @@ export function OrderPage({ id }) {
     { data, error, refresh, put } = useLoad(`order${id}`, () => api.get(`/orders/${id}`)),
     [sheet, setSheet] = useState(""),
     [stars, setStars] = useState(0),
+    [read, setRead] = useState({ rider: 0, resto: 0 }), // how many of each one's messages have been seen
     last = useRef("");
   const o = data?.order,
     live = o && ON_THE_WAY.includes(o.status),
-    shut = () => setSheet("");
+    said = who => (o ? talkWith(o, who).filter(m => m.from !== "user").length : 0),
+    shut = () => {
+      setRead({ rider: said("rider"), resto: said("resto") });
+      setSheet("");
+    },
+    unread = who => (sheet === who ? 0 : said(who) - read[who]);
   usePoll(refresh, live || o?.status === "pending_payment" ? 4000 : o?.status === "scheduled" ? 30000 : 0, {
     on: !!o
   });
@@ -95,6 +104,15 @@ export function OrderPage({ id }) {
       url: `${location.origin}/t/${o.id}/${o.share}`
     }).catch(() => "");
     if (r === "copied") say.toast("Tracking link copied");
+  };
+  /** For food sent to someone else: they need the PIN, so it goes to them with the tracking link. */
+  const sendPin = async () => {
+    const r = await share({
+      title: `Food from ${o.rest.name}`,
+      text: `Food from ${o.rest.name} is on its way to you. Give the delivery partner this PIN: ${o.pin}. Follow it here:`,
+      url: `${location.origin}/t/${o.id}/${o.share}`
+    }).catch(() => "");
+    if (r === "copied") say.toast("Copied. Send it to them.");
   };
   const done = o.status === "delivered",
     [sum, paid] = payment(o);
@@ -147,21 +165,38 @@ export function OrderPage({ id }) {
           <RiderCard
             o={o}
             age={o.spot && data.now ? Math.max(0, Math.round((data.now - o.spot.seen) / 1000)) : null}
-            onChat={() => setSheet("chat")}
+            unread={unread("rider")}
+            onChat={() => setSheet("rider")}
           />
         )}
-        {live && o.pin && <Pin pin={o.pin} />}
+        {live && o.pin && <Pin o={o} onSend={sendPin} />}
         {live && pushState() === "off" && boot.push && <PushAsk pushKey={boot.push} />}
         <Address o={o} live={live} />
         <section className="block">
-          <Link to={`/r/${o.rest.slug}`} className="order-shop">
-            <Photo src={o.rest.photo} />
-            <span>
-              <b>{o.rest.name}</b>
-              <small>{o.rest.area || o.rest.address}</small>
-            </span>
-            <ChevronRight size={19} aria-hidden />
-          </Link>
+          <div className="order-shop">
+            <Link to={`/r/${o.rest.slug}`}>
+              <Photo src={o.rest.photo} />
+              <span>
+                <b>{o.rest.name}</b>
+                <small>{o.rest.area || o.rest.address}</small>
+              </span>
+              {!live && <ChevronRight size={19} aria-hidden />}
+            </Link>
+            {live && (
+              <ChatButton name={o.rest.name} unread={unread("resto")} onClick={() => setSheet("resto")} />
+            )}
+            {live && o.rest.phone && (
+              <a className="round" href={`tel:${o.rest.phone}`} aria-label={`Call ${o.rest.name}`}>
+                <Phone size={21} />
+              </a>
+            )}
+          </div>
+          {o.gone.length > 0 && (
+            <Strip tone="warn">
+              {o.gone.map(g => `${g.qty} x ${g.name}`).join(", ")} ran out, so{" "}
+              {o.gone.length > 1 ? "they were" : "it was"} taken off your bill.
+            </Strip>
+          )}
           {o.lines.map((l, i) => (
             <div key={i} className="line plain">
               <Diet kind={l.diet} />
@@ -238,7 +273,8 @@ export function OrderPage({ id }) {
         paid={o.paid && o.pay === "online"}
       />
       <ChatSheet
-        open={sheet === "chat"}
+        open={["rider", "resto"].includes(sheet)}
+        who={sheet}
         onClose={shut}
         o={o}
         onSent={m => put(d => ({ ...d, order: { ...d.order, messages: [...d.order.messages, m] } }))}
@@ -327,18 +363,23 @@ function Outcome({ o, now, pay, onCancel, onBack }) {
     </section>
   );
 }
-const Pin = ({ pin }) => (
+const Pin = ({ o, onSend }) => (
   <section className="pin-card">
     <ShieldCheck size={24} aria-hidden />
     <span>
       <b>Delivery PIN</b>
-      <small>Share it only when you have the food</small>
+      <small>{o.gift ? `${o.addr.name} gives it at the door` : "Share it only when you have the food"}</small>
     </span>
-    <strong aria-label={`PIN ${pin.split("").join(" ")}`}>
-      {pin.split("").map((d, i) => (
+    <strong aria-label={`PIN ${o.pin.split("").join(" ")}`}>
+      {o.pin.split("").map((d, i) => (
         <i key={i}>{d}</i>
       ))}
     </strong>
+    {o.gift && (
+      <Button kind="line" size="small" icon={Send} onClick={onSend}>
+        Send it to {o.addr.name.split(" ")[0]}
+      </Button>
+    )}
   </section>
 );
 const Address = ({ o, live }) => (

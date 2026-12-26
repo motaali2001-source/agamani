@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { BadgeIndianRupee, Bike, ReceiptText, UserRound } from "lucide-react";
 import { isDemo } from "../shared/api.js";
-import { endSplash } from "../shared/device.js";
+import { endSplash, topColour } from "../shared/device.js";
 import { useOnline } from "../shared/hooks.js";
 import { Link, Router, match, useRouter } from "../shared/router.jsx";
 import { Button, Empty, Failed, Guard, Loader, Messages, cx } from "../shared/ui.jsx";
@@ -22,6 +22,7 @@ import { SignInSheet } from "./signin.jsx";
 import { Store, useStore } from "./store.jsx";
 import { TrackPage } from "./track.jsx";
 import { UnderPage } from "./under.jsx";
+import { UpdatesPage } from "./updates.jsx";
 
 const Dock = lazy(() => import("../demo/Dock.jsx"));
 const PAGES = [
@@ -35,6 +36,7 @@ const PAGES = [
   ["/order/:id", OrderPage],
   ["/t/:id/:token", TrackPage],
   ["/account", AccountPage],
+  ["/updates", UpdatesPage],
   ["/saved", SavedPage],
   ["/favourites", SavedPage], // its address before
   ["/wallet", WalletPage],
@@ -43,6 +45,9 @@ const PAGES = [
   ["/help", HelpPage],
   ["/decide", DecidePage]
 ];
+
+/** Screens that begin with solid red. */
+const RED_TOP = /^\/(|search|under|account|plus|c\/.*)$/;
 
 function Screens() {
   const { path, go, query } = useRouter(),
@@ -59,6 +64,9 @@ function Screens() {
   useEffect(() => {
     if (ready) endSplash();
   }, [ready]);
+  useEffect(() => {
+    if (!/^\/(order|t)\//.test(path)) topColour(RED_TOP.test(path) ? "#c8102e" : "#ffffff"); // a live order sets its own
+  }, [path]);
   if (!boot) return error ? <Failed error={error} retry={refresh} /> : <Loader />;
   let page = null;
   for (const [pattern, Page] of PAGES) {
@@ -118,7 +126,7 @@ function Tabs() {
           className={cx("tab", path === to && "on")}
           aria-current={path === to ? "page" : undefined}
         >
-          <Icon size={23} strokeWidth={path === to ? 2.3 : 1.9} aria-hidden />
+          <Icon size={24} aria-hidden />
           <span>{label}</span>
         </Link>
       ))}

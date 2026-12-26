@@ -28,7 +28,7 @@ export function CollectionPage({ id }) {
     <main className="page collection">
       <header className="collection-top">
         <Photo src={`/food/tall/${info.photo}.webp`} eager />
-        <IconButton icon={ChevronLeft} label="Back" className="glass" size={26} onClick={() => back()} />
+        <IconButton icon={ChevronLeft} label="Back" size={28} onClick={() => back()} />
         <h1>{info.title}</h1>
       </header>
       <div className="pad">

@@ -23,7 +23,7 @@
   border-radius: 50%;
   background: var(--flame);
   color: #fff;
-  box-shadow: 0 6px 18px rgb(225 32 58 / 0.32);
+  box-shadow: 0 6px 18px rgb(200 16 46 / 0.32);
 }
 .locating-dot svg {
   position: relative;
@@ -158,7 +158,7 @@
   background: var(--paper);
   box-shadow:
     0 0 0 1px var(--line),
-    0 18px 40px -16px rgb(20 22 32 / 0.4);
+    0 18px 40px -16px rgb(27 27 31 / 0.4);
 }
 .where-search .finds > .row:first-child,
 .where-search .finds-wait {
@@ -197,7 +197,7 @@
   margin: 0;
   padding: 7px 14px;
   border-radius: 99px;
-  background: rgb(20 22 32 / 0.84);
+  background: rgb(27 27 31 / 0.84);
   color: #fff;
   font-size: 13px;
   font-weight: 650;
@@ -321,7 +321,7 @@
   display: flex;
   gap: 9px;
   padding: 14px 0;
-  font-weight: 560;
+  font-weight: 600;
 }
 .pick-name svg {
   color: var(--flame);
@@ -345,7 +345,7 @@
 }
 .more summary {
   color: var(--flame);
-  font-weight: 580;
+  font-weight: 650;
   cursor: pointer;
   padding: 6px 0;
 }

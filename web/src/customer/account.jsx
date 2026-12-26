@@ -99,7 +99,7 @@ export function AccountPage() {
     <main className="page account">
       <Me user={user} onEdit={() => setEdit(true)} onSign={needUser} />
       {settings.plus.on && (
-        <Link to="/plus" className="gold">
+        <Link to="/plus" className="plus-line">
           <Crown size={24} aria-hidden />
           <span>
             <b>Agamani Plus</b>
@@ -130,8 +130,8 @@ export function AccountPage() {
         <Link to="/offers">
           <BadgePercent size={21} aria-hidden />
           <span>
-            <b>Coupons</b>
-            <small>View all</small>
+            <b>Offers</b>
+            <small>See them all</small>
           </span>
         </Link>
       </div>
@@ -168,6 +168,7 @@ export function AccountPage() {
         <Item icon={Bookmark} title="Saved restaurants" to="/saved" />
         <Item icon={Wand2} title="Plan a meal" to="/decide" />
         <Item icon={HelpCircle} title="Help with an order" to="/help" />
+        <Item icon={Bell} title="Updates from Agamani" to="/updates" />
       </Group>
       <Group title="More">
         <Item icon={FileText} title="Terms, privacy and refunds" href="/terms" />
@@ -201,7 +202,7 @@ const Me = ({ user, onEdit, onSign }) =>
         <b>Your profile</b>
         <small>Sign in to see your orders, addresses and credits</small>
       </span>
-      <Button size="small" onClick={onSign}>
+      <Button kind="line" size="small" onClick={onSign}>
         Sign in
       </Button>
     </div>

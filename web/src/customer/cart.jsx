@@ -9,7 +9,9 @@ import {
   ChevronUp,
   Clock3,
   CreditCard,
+  Crown,
   DoorOpen,
+  Gift,
   Home,
   MapPin,
   NotebookPen,
@@ -19,6 +21,7 @@ import {
   Plus,
   ShieldCheck,
   ShoppingBag,
+  TriangleAlert,
   UserRound,
   Utensils
 } from "lucide-react";
@@ -36,13 +39,23 @@ import {
   IconButton,
   Photo,
   Stepper,
+  Strip,
   Switch,
   TopBar,
   cx,
   useSay
 } from "../shared/ui.jsx";
 import { Bill } from "./bill.jsx";
-import { CouponSheet, NoteSheet, PaySheet, PhoneSheet, TimeSheet, TipSheet } from "./cart-sheets.jsx";
+import {
+  CouponSheet,
+  NoteSheet,
+  OtherSheet,
+  PaySheet,
+  PhoneSheet,
+  TimeSheet,
+  TipSheet
+} from "./cart-sheets.jsx";
+import { soon } from "./cards.jsx";
 import { DishCard } from "./dishes.jsx";
 import { AddressSheet, addressText } from "./location.jsx";
 import { cartCount, cartTotal, useStore } from "./store.jsx";
@@ -154,7 +167,8 @@ export function CartPage() {
         kitchen: cart.kitchen,
         cutlery: cart.cutlery,
         leave: cart.leave && method === "online",
-        doorNote: cart.doorNote
+        doorNote: cart.doorNote,
+        other: cart.other
       });
       let paid = true;
       if (r.pay) {
@@ -167,6 +181,7 @@ export function CartPage() {
     } catch (e) {
       if (e.data?.quote) take(e.data.quote);
       if (e.code === "need_phone") return void setSheet("phone");
+      if (e.code === "bad_phone") setSheet("other");
       say.fail(e);
     }
   });
@@ -175,7 +190,7 @@ export function CartPage() {
       <main className="page">
         <TopBar title="Your cart" onBack={() => back()} />
         <Empty icon={ShoppingBag} title="Your cart is empty" text="Dishes you add will wait for you here.">
-          <Button onClick={() => go("/")}>Find something good</Button>
+          <Button onClick={() => go("/")}>See restaurants</Button>
         </Empty>
       </main>
     );
@@ -183,7 +198,7 @@ export function CartPage() {
     stop = q?.problems.find(p => p.code !== "closed" || !sched),
     priced = Object.fromEntries((q?.lines || []).map(l => [l.key, l])),
     bad = new Set(q?.problems.filter(p => p.id).map(p => p.id));
-  const next = !user?.name ? "Sign in" : !spot.address ? "Add address" : sched ? "Schedule" : "Place Order";
+  const next = !user?.name ? "Sign in" : !spot.address ? "Add address" : sched ? "Schedule" : "Place order";
   return (
     <main className="page cart">
       <header className="cart-head">
@@ -191,7 +206,7 @@ export function CartPage() {
         <div>
           <h1>{cart.place.name}</h1>
           <button type="button" onClick={openPlaces}>
-            {q?.open && !sched ? `${q.promise.text.replace("min", "mins")} to ` : "To "}
+            {q?.open && !sched ? `${soon(q.promise)} to ` : "To "}
             <b>{spot.label}</b>
             <span>{spot.area}</span>
             <ChevronDown size={16} strokeWidth={2.4} aria-hidden />
@@ -207,11 +222,11 @@ export function CartPage() {
       <div className="cart-cols">
         <div>
           {q?.problems.map((p, i) => (
-            <p key={i} className="strip warn" role="alert">
+            <Strip key={i} tone="warn" icon={TriangleAlert}>
               {p.code === "closed" && sched
                 ? `${p.text} It will be cooked for ${when(sched, Date.now())}.`
                 : p.text}
-            </p>
+            </Strip>
           ))}
           <section className="block" aria-label="Your dishes">
             {cart.lines.map(l => (
@@ -222,7 +237,13 @@ export function CartPage() {
                   {l.about && <small>{l.about}</small>}
                   {l.note && <small>Note: {l.note}</small>}
                 </span>
-                <Stepper small value={l.qty} onChange={n => setQty(l.key, n)} label={l.name} />
+                <Stepper
+                  small
+                  value={l.qty}
+                  max={Math.min(20, l.most || 20)}
+                  onChange={n => setQty(l.key, n)}
+                  label={l.name}
+                />
                 <strong>{inr(priced[l.key]?.total ?? l.unit * l.qty)}</strong>
               </div>
             ))}
@@ -242,7 +263,7 @@ export function CartPage() {
           </section>
           {q?.more.length > 1 && (
             <section className="block flush" aria-labelledby="more">
-              <h2 id="more">Complete your meal with</h2>
+              <h2 id="more">Goes well with this</h2>
               <div className="rail">
                 {q.more.map(it => (
                   <DishCard key={it.id} item={it} place={{ ...cart.place, open: true }} />
@@ -261,8 +282,10 @@ export function CartPage() {
             sched={sched}
             spot={spot}
             user={user}
+            other={cart.other}
             onTime={() => setSheet("time")}
             onPlace={openPlaces}
+            onOther={() => setSheet("other")}
           />
           <section className="block tip">
             <h2>Tip your delivery partner</h2>
@@ -313,6 +336,7 @@ export function CartPage() {
           </section>
           {boot.settings.plus.on && boot.pay.online && !q?.plus && bill?.delivery > 0 && (
             <Link to="/plus" className="plus-hint">
+              <Crown size={21} aria-hidden />
               <span>Free delivery with Agamani Plus</span>
               <ChevronRight size={17} aria-hidden />
             </Link>
@@ -402,6 +426,15 @@ export function CartPage() {
           shut();
         }}
       />
+      <OtherSheet
+        open={sheet === "other"}
+        onClose={shut}
+        value={cart.other}
+        onSave={other => {
+          changeCart({ other });
+          shut();
+        }}
+      />
       <PhoneSheet
         open={sheet === "phone"}
         onClose={shut}
@@ -425,10 +458,10 @@ export function CartPage() {
 }
 
 /** When it comes, where to, and who takes it. */
-function Delivery({ q, sched, spot, user, onTime, onPlace }) {
+function Delivery({ q, sched, spot, user, other, onTime, onPlace, onOther }) {
   let time = "Working out the time";
   if (sched) time = `Delivery ${when(sched, Date.now())}`;
-  else if (q?.open) time = `Delivery in ${q.promise.text.replace("min", "mins")}`;
+  else if (q?.open) time = `Delivery in ${soon(q.promise)}`;
   else if (q) time = "Choose a delivery time";
   const rows = [
     [Clock3, time, sched ? "Change the time" : "Want this later? Schedule it", onTime],
@@ -437,7 +470,15 @@ function Delivery({ q, sched, spot, user, onTime, onPlace }) {
       spot.address ? `Delivery at ${spot.label}` : `Delivery near ${spot.label}`,
       spot.address ? spot.area : "Add your house number and landmark",
       onPlace
-    ]
+    ],
+    other
+      ? [Gift, `For ${other.name}`, `+91 ${other.phone}`, onOther]
+      : [
+          user?.phone ? Phone : Gift,
+          user?.phone ? user.name : "Who receives it?",
+          user?.phone ? `+91 ${user.phone}. For someone else?` : "Order for someone else",
+          onOther
+        ]
   ];
   return (
     <section className="block delivery">
@@ -451,15 +492,6 @@ function Delivery({ q, sched, spot, user, onTime, onPlace }) {
           <ChevronRight size={19} aria-hidden />
         </button>
       ))}
-      {user?.phone && (
-        <div>
-          <Phone size={19} aria-hidden />
-          <span>
-            <b>{user.name}</b>
-            <small>+91 {user.phone}</small>
-          </span>
-        </div>
-      )}
     </section>
   );
 }
@@ -512,7 +544,7 @@ function Saving({ q, code, onUse, onAll }) {
       )}
       {offers.length > 0 && (
         <button type="button" className="saving-all" onClick={onAll}>
-          View all coupons
+          See all offers
           <ChevronRight size={16} aria-hidden />
         </button>
       )}

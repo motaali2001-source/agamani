@@ -206,6 +206,55 @@ export function TipSheet({ open, onClose, value, onSave }) {
   );
 }
 
+/** Food for someone else: the delivery partner calls and hands it to them. */
+export function OtherSheet({ open, onClose, value, onSave }) {
+  const [v, setV] = useDraft(open, value || { name: "", phone: "" }),
+    ok = v.name.trim().length > 1 && /^[6-9]\d{9}$/.test(v.phone.replace(/\D/g, "").slice(-10));
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Who is it for?"
+      foot={
+        <div className={value ? "pair" : ""}>
+          {value && (
+            <Button kind="line" onClick={() => onSave(null)}>
+              It's for me
+            </Button>
+          )}
+          <Button
+            wide
+            disabled={!ok}
+            onClick={() => onSave({ name: v.name.trim(), phone: v.phone.replace(/\D/g, "").slice(-10) })}
+          >
+            Save
+          </Button>
+        </div>
+      }
+    >
+      <div className="form">
+        <Field
+          data-autofocus
+          label="Their name"
+          value={v.name}
+          onChange={e => setV({ ...v, name: e.target.value })}
+          maxLength={60}
+          autoComplete="off"
+        />
+        <Field
+          label="Their mobile number"
+          type="tel"
+          inputMode="numeric"
+          value={v.phone}
+          onChange={e => setV({ ...v, phone: e.target.value })}
+          autoComplete="off"
+          note="The delivery partner calls them. You can send them the PIN from your order."
+        />
+      </div>
+    </Sheet>
+  );
+}
+
 export function PhoneSheet({ open, onClose, onDone }) {
   const [phone, setPhone] = useState(""),
     save = useAction(async () => {

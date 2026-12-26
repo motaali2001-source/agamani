@@ -5,6 +5,7 @@ import { api } from "../shared/api.js";
 import { useAction, useHeight, useNow } from "../shared/hooks.js";
 import { useRouter } from "../shared/router.jsx";
 import { LiveMap, useRoad } from "../shared/map.jsx";
+import { News } from "../shared/news.jsx";
 import { Button, Chip, Logo, Progress, Sheet, Slide, Spinner, useSay } from "../shared/ui.jsx";
 import { ahead } from "../shared/road.js";
 import { targetOf, useRide } from "./store.jsx";
@@ -96,7 +97,10 @@ export function RidePage() {
             <Trip key={trip.id + trip.stage} t={trip} onDone={setDone} />
           </>
         ) : (
-          <Idle />
+          <>
+            <News list={boot.news} app="rider" />
+            <Idle />
+          </>
         )}
       </section>
     </main>

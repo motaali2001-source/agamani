@@ -5,80 +5,81 @@ html:has(.account) {
   display: grid;
   gap: 12px;
   min-height: 100dvh;
-  padding: calc(14px + var(--safe-t)) 12px 24px;
+  padding: 0 12px 24px;
   align-content: start;
   background: var(--mist);
 }
+/* who you are, on the same red as the home screen */
 .me {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 15px;
-  padding: 18px;
-  border-radius: 22px;
-  background: #fff;
+  margin: 0 -12px;
+  padding: calc(22px + var(--safe-t)) 18px 24px;
+  border-radius: 0 0 26px 26px;
+  background: var(--flame);
+  color: #fff;
   text-align: left;
 }
 .me > span:nth-child(2) {
   display: grid;
-  gap: 1px;
 }
 .me b {
-  font-size: 23px;
-  font-weight: 780;
-  letter-spacing: -0.025em;
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.me small {
+  color: #ffe1e5;
+  font-size: 15px;
 }
 .me em {
   display: flex;
   align-items: center;
-  margin-top: 5px;
-  color: var(--flame);
-  font-size: 14.5px;
+  margin-top: 4px;
+  font-size: 15px;
   font-style: normal;
-  font-weight: 640;
+  font-weight: 700;
 }
 .me-face {
   display: grid;
   place-items: center;
-  width: 70px;
-  height: 70px;
+  width: 68px;
+  height: 68px;
   border-radius: 50%;
-  background: #e6ecfb;
-  color: #2b55b8;
-  font-size: 31px;
-  font-weight: 640;
+  background: #fff;
+  color: var(--flame);
+  font-size: 32px;
+  font-weight: 800;
 }
-.gold {
+.me .btn-line {
+  box-shadow: none;
+}
+.plus-line {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 13px;
-  padding: 16px 18px;
-  border-radius: 22px;
-  background: linear-gradient(100deg, #17161b, #2e2822);
+  padding: 15px 17px;
+  border-radius: var(--round);
+  background: var(--ink);
   color: #fff;
 }
-.gold > svg {
-  color: var(--brass);
-}
-.gold > span {
+.plus-line > span {
   display: grid;
 }
-.gold b {
-  color: var(--brass-light);
-  font-size: 17px;
-  font-weight: 740;
+.plus-line b {
+  font-size: 18px;
 }
-.gold small {
-  color: #cdc6b6;
+.plus-line small {
+  color: #d6d7dd;
 }
-.gold em {
+.plus-line em {
   display: flex;
   align-items: center;
-  color: var(--brass-light);
-  font-size: 14px;
   font-style: normal;
-  font-weight: 660;
+  font-weight: 700;
 }
 .quick {
   display: grid;
@@ -89,59 +90,46 @@ html:has(.account) {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 15px 16px;
+  padding: 14px 16px;
   border-radius: 20px;
   background: #fff;
 }
 .quick svg {
   flex: none;
-  color: var(--ink-2);
+  color: var(--flame);
 }
 .quick span {
   display: grid;
 }
-.quick b {
-  font-weight: 700;
-}
 .group {
-  padding: 18px 16px 6px;
-  border-radius: 22px;
+  padding: 16px 16px 6px;
+  border-radius: var(--round);
   background: #fff;
 }
 .group h2 {
-  position: relative;
-  margin-bottom: 8px;
-  font-size: 18px;
-  font-weight: 760;
-  letter-spacing: -0.02em;
-}
-.group h2::before {
-  content: "";
-  position: absolute;
-  left: -16px;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  border-radius: 0 4px 4px 0;
-  background: var(--flame);
+  margin-bottom: 6px;
+  font-size: 19.5px;
 }
 .item {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 13px;
   width: 100%;
-  min-height: 58px;
+  min-height: 56px;
+  font-weight: 600;
   text-align: left;
+}
+.item + .item {
+  box-shadow: 0 -1px 0 var(--line);
 }
 .item > i {
   display: grid;
   place-items: center;
   flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   background: var(--mist);
-  color: var(--ink-2);
 }
 .item > span,
 .item .switch-row {
@@ -150,37 +138,53 @@ html:has(.account) {
 .item > svg {
   color: var(--ink-3);
 }
-.item + .item > :nth-child(2),
-.item + .item > :nth-child(n + 3) {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  border-top: 1px solid var(--line);
-}
-.item + .item > svg {
-  height: auto;
-  margin-left: -14px;
-  padding-left: 0;
-  box-sizing: content-box;
-}
-.item + .item > small {
-  margin-left: -14px;
-}
 .item.danger {
   color: var(--chilli);
+}
+/* news from Agamani */
+.update {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 0;
+}
+.update + .update {
+  border-top: 1px solid var(--line);
+}
+.update > span {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+}
+.update b {
+  font-size: 18.5px;
+  line-height: 1.25;
+}
+.update p {
+  color: var(--ink-2);
+}
+.update svg {
+  flex: none;
+  color: var(--ink-3);
 }
 /* the smallest phones */
 @media (max-width: 359px) {
   .me {
     gap: 12px;
-    padding: 16px 14px;
+    padding-left: 14px;
+    padding-right: 14px;
   }
   .me b {
-    font-size: 19px;
+    font-size: 21px;
   }
   .me-face {
     width: 52px;
     height: 52px;
-    font-size: 24px;
+    font-size: 25px;
+  }
+}
+@media (min-width: 760px) {
+  .me {
+    margin: 0;
   }
 }

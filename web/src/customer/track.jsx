@@ -1,13 +1,14 @@
-import { lazy, Suspense, useMemo } from "react";
-import { ChevronLeft, MessageCircle, Phone, Share2 } from "lucide-react";
-import { clock, when } from "../../../lib/core/util.js";
+import { lazy, Suspense, useEffect, useMemo } from "react";
+import { ChevronLeft, MessageCircle, Phone, Share2, ShieldCheck } from "lucide-react";
+import { clock, count, when } from "../../../lib/core/util.js";
 import { STEPS } from "../../../lib/core/flow.js";
+import { needsLicence } from "../../../lib/core/papers.js";
 import { api } from "../shared/api.js";
-import { share } from "../shared/device.js";
+import { share, topColour } from "../shared/device.js";
 import { useLoad, useNow, usePoll } from "../shared/hooks.js";
 import { useRoad } from "../shared/map.jsx";
 import { ahead } from "../shared/road.js";
-import { Button, Failed, IconButton, Loader, Photo, Progress, Rating, cx } from "../shared/ui.jsx";
+import { Button, Failed, IconButton, Loader, Photo, Progress, Rating, Tag, cx } from "../shared/ui.jsx";
 import "./order.css";
 // Following food to the door: the map, when it will be here, and who is bringing it.
 
@@ -54,9 +55,14 @@ export function LiveHead({ o, now, onBack, onShare }) {
   const tick = useNow(15000),
     left = Math.max(0, o.eta - Math.max(tick, now)),
     [title, text] = LINES[o.status](o),
-    late = minutesLate(o);
+    late = minutesLate(o),
+    waiting = o.status === "placed";
+  useEffect(() => {
+    topColour(waiting ? "#c8102e" : "#14713a");
+    return () => topColour("#ffffff");
+  }, [waiting]);
   return (
-    <section className={cx("status", o.status === "placed" && "waiting")} aria-live="polite">
+    <section className={cx("status", waiting && "waiting")} aria-live="polite">
       <div className="status-bar">
         <IconButton icon={ChevronLeft} size={26} label="Back" onClick={onBack} />
         <span>{o.rest.name}</span>
@@ -105,6 +111,7 @@ export function LiveView({ o }) {
           route={rest}
           pad={{ top: 50, bottom: 60, left: 50, right: 50 }}
           label="Where your order is"
+          zoomTop={38}
         />
       </Suspense>
     </div>
@@ -113,10 +120,21 @@ export function LiveView({ o }) {
 
 const seenText = s =>
   s < 5 ? "Live location" : s < 90 ? `Live, ${s} s ago` : `Seen ${Math.round(s / 60)} mins ago`;
+/** What was said between the customer and one of the others. Notes from Agamani's team show with the rider's. */
+export const talkWith = (o, who) =>
+  o.messages.filter(m =>
+    who === "resto" ? [m.from, m.to].includes("resto") : ![m.from, m.to].includes("resto")
+  );
+/** A round button to write to someone, with a count of what they have said since it was last opened. */
+export const ChatButton = ({ name, unread, onClick }) => (
+  <button type="button" className="round" onClick={onClick} aria-label={`Message ${name}`}>
+    <MessageCircle size={21} />
+    {unread > 0 && <i>{unread}</i>}
+  </button>
+);
 /** age: seconds since the rider's phone last sent where it is, or null before it has. */
-export function RiderCard({ o, age, onChat }) {
-  const r = o.rider,
-    unread = o.messages.filter(m => m.from !== "user").length;
+export function RiderCard({ o, age, unread, onChat }) {
+  const r = o.rider;
   return (
     <section className="rider-card">
       {r.photo ? <Photo src={r.photo} className="face" /> : <span className="face">{r.name[0]}</span>}
@@ -125,18 +143,25 @@ export function RiderCard({ o, age, onChat }) {
           {r.name}
           {r.stars > 0 && <Rating value={r.stars} />}
         </b>
-        <small>{[r.vehicle, r.plate].filter(Boolean).join(", ") || "Your delivery partner"}</small>
+        <small>
+          {[r.vehicle, r.plate].filter(Boolean).join(", ") || "Your delivery partner"}
+          {r.trips > 9 && `, ${count(r.trips, "delivery", "deliveries")}`}
+        </small>
         <small className={cx("live", (age == null || age >= 90) && "off")}>
           {age == null ? "Location shows once they share it" : seenText(age)}
         </small>
       </span>
-      <button type="button" className="round" onClick={onChat} aria-label={`Message ${r.name}`}>
-        <MessageCircle size={21} />
-        {unread > 0 && <i>{unread}</i>}
-      </button>
+      <ChatButton name={r.name} unread={unread} onClick={onChat} />
       <a className="round main" href={`tel:${r.phone}`} aria-label={`Call ${r.name}`}>
         <Phone size={21} />
       </a>
+      {r.checked && (
+        <p>
+          <Tag tone="good" icon={ShieldCheck}>
+            {needsLicence(r.vehicle) ? "Photo, ID and licence checked" : "Photo and ID checked"}
+          </Tag>
+        </p>
+      )}
     </section>
   );
 }

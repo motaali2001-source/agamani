@@ -28,7 +28,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 64px;
+  min-height: 66px;
   padding: var(--safe-t) 16px 0 6px;
   background: var(--paper);
   box-shadow: 0 1px 0 var(--line);
@@ -38,9 +38,7 @@
   min-width: 0;
 }
 .cart-head h1 {
-  font-size: 18.5px;
-  font-weight: 760;
-  letter-spacing: -0.02em;
+  font-size: 20px;
 }
 .cart-head button:not(.icon-btn) {
   display: flex;
@@ -48,18 +46,17 @@
   gap: 5px;
   min-width: 0;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 15px;
   white-space: nowrap;
 }
 .cart-head b {
   color: var(--ink);
-  font-weight: 660;
 }
 .cart-head span {
   overflow: hidden;
   text-overflow: ellipsis;
   padding-left: 6px;
-  border-left: 1px solid #cfd3dc;
+  border-left: 1px solid var(--edge);
 }
 .cart-head svg {
   flex: none;
@@ -70,17 +67,16 @@
   justify-content: center;
   gap: 8px;
   padding: 10px 16px;
-  background: #dff3e6;
-  color: #116534;
-  font-size: 15px;
-  font-weight: 720;
+  background: var(--leaf-pale);
+  color: var(--leaf);
+  font-weight: 700;
 }
 /* when it comes, where to, who takes it */
 .delivery {
   padding-top: 4px;
   padding-bottom: 4px;
 }
-.delivery > * {
+.delivery > button {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -88,8 +84,8 @@
   min-height: 66px;
   text-align: left;
 }
-.delivery > * + * {
-  border-top: 1px dashed #d4d8e0;
+.delivery > button + button {
+  border-top: 1px solid var(--line);
 }
 .delivery svg {
   flex: none;
@@ -98,13 +94,10 @@
 .delivery span {
   flex: 1;
   display: grid;
-  gap: 1px;
   min-width: 0;
 }
-.delivery b {
-  font-weight: 680;
-}
 .delivery small {
+  font-size: 15px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -115,20 +108,19 @@
   gap: 7px;
   min-height: 44px;
   color: var(--flame);
-  font-weight: 660;
+  font-weight: 700;
 }
 .cart-asks {
   gap: 8px;
-  margin: 4px -18px 0;
-  padding: 2px 18px;
+  margin: 4px -17px 0;
+  padding: 2px 17px;
 }
 .cart-note {
   margin-top: 12px;
   color: var(--ink-2);
-  font-size: 14.5px;
 }
 .cart .dish-card {
-  width: 148px;
+  width: 152px;
 }
 /* the best offer for this cart */
 .saving {
@@ -139,20 +131,22 @@
   padding-bottom: 0;
 }
 .saving > svg {
-  color: var(--offer);
+  color: var(--sky);
 }
 .saving > span {
   display: grid;
   min-width: 0;
 }
 .saving b {
-  font-size: 17px;
-  font-weight: 720;
-  letter-spacing: -0.01em;
+  font-size: 18px;
+  line-height: 1.25;
 }
 .saving.on > svg,
 .saving.on > span small {
   color: var(--leaf);
+}
+.saving .btn-main {
+  background: var(--sky);
 }
 .saving > i {
   position: relative;
@@ -168,7 +162,7 @@
   position: absolute;
   inset: 0;
   border-radius: 3px;
-  background: var(--flame);
+  background: var(--sky);
   transform: scaleX(var(--part));
   transform-origin: left;
   transition: transform 0.4s var(--ease);
@@ -182,11 +176,10 @@
   margin-top: 14px;
   border-top: 1px solid var(--line);
   color: var(--ink-2);
-  font-size: 14.5px;
-  font-weight: 620;
+  font-weight: 650;
 }
-.tip .muted {
-  margin-top: 2px;
+.saving:not(:has(.saving-all)) {
+  padding-bottom: 17px;
 }
 .tip .wrap {
   margin-top: 13px;
@@ -195,8 +188,8 @@
   flex: 1;
   justify-content: center;
   height: 44px;
-  font-size: 15.5px;
-  font-weight: 660;
+  font-size: 16.5px;
+  font-weight: 700;
 }
 /* at the door */
 .door {
@@ -206,14 +199,14 @@
   display: grid;
   align-content: space-between;
   gap: 14px;
-  width: 116px;
+  width: 118px;
   min-height: 98px;
   padding: 13px;
   border-radius: 18px;
-  box-shadow: inset 0 0 0 1px var(--line);
-  font-size: 14px;
-  font-weight: 580;
-  line-height: 1.25;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.2;
   text-align: left;
 }
 .door-pick svg {
@@ -222,13 +215,13 @@
 .door-pick.on {
   background: var(--flame-pale);
   color: var(--flame-deep);
-  box-shadow: inset 0 0 0 2px var(--flame);
+  box-shadow: inset 0 0 0 1.5px var(--flame);
 }
 .door-pick.on svg {
   color: var(--flame);
 }
 .bill h2 {
-  margin-bottom: 14px;
+  margin-bottom: 13px;
 }
 .bill .switch-row {
   margin-top: 12px;
@@ -236,20 +229,22 @@
 .plus-hint {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 14px 18px;
+  gap: 12px;
+  padding: 14px 17px;
   border-radius: 18px;
-  background: #1c1a17;
-  color: var(--brass-light);
-  font-size: 15px;
-  font-weight: 640;
+  background: var(--flame-pale);
+  color: var(--flame-deep);
+  font-weight: 700;
+}
+.plus-hint span {
+  flex: 1;
 }
 .cart-promise {
   display: flex;
   gap: 10px;
   padding: 4px 8px;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 15px;
 }
 .cart-promise svg {
   flex: none;
@@ -265,7 +260,7 @@
   padding: 12px 14px calc(12px + var(--safe-b));
   border-radius: 24px 24px 0 0;
   background: var(--paper);
-  box-shadow: 0 -12px 36px -16px rgb(20 22 32 / 0.32);
+  box-shadow: 0 -12px 36px -16px rgb(27 27 31 / 0.35);
 }
 .checkout-pay {
   display: grid;
@@ -287,18 +282,13 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  font-size: 11.5px;
-  font-weight: 640;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .checkout-pay b {
-  font-weight: 680;
   white-space: nowrap;
 }
 .checkout-pay .btn {
-  min-height: 56px;
-  padding: 0 18px;
+  min-height: 58px;
+  padding: 0 16px;
   border-radius: 17px;
 }
 .checkout-pay .btn > span {
@@ -306,25 +296,27 @@
   align-items: center;
   gap: 4px;
   width: 100%;
-  font-size: 17.5px;
-  font-weight: 700;
+  font-size: 18px;
 }
-.checkout-pay .btn[aria-busy] > span {
+.checkout-pay .btn[aria-busy="true"] {
+  justify-content: center;
+}
+.checkout-pay .btn[aria-busy="true"] > span:not(.spinner) {
   display: none;
 }
 .checkout-pay em {
   display: grid;
   margin-right: auto;
-  font-size: 17px;
+  font-size: 18px;
   font-style: normal;
-  font-weight: 740;
-  font-variant-numeric: tabular-nums;
+  font-weight: 800;
   line-height: 1.1;
   text-align: left;
 }
 .checkout-pay em small {
-  color: rgb(255 255 255 / 0.9);
-  font-size: 11px;
+  color: #ffe1e5;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .code-form {
   display: flex;
@@ -338,9 +330,8 @@
   padding: 0 14px;
   border: 0;
   border-radius: 14px;
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  font-weight: 640;
-  letter-spacing: 0.05em;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font-weight: 700;
 }
 .code-form .btn {
   min-height: 48px;
@@ -348,7 +339,9 @@
 @media (max-width: 359px) {
   .checkout-pay .btn {
     padding: 0 12px;
-    font-size: 15px;
+  }
+  .checkout-pay .btn > span {
+    font-size: 16px;
   }
   .checkout-pay > button:first-child svg:first-child {
     display: none;

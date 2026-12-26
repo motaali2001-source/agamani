@@ -9,26 +9,30 @@
   right: 0;
 }
 .item-sheet .grip {
-  background: rgb(255 255 255 / 0.85);
+  background: rgb(255 255 255 / 0.9);
 }
 .item-top {
   position: relative;
   margin: 0 -20px;
 }
 .item-photo {
-  aspect-ratio: 1 / 0.82;
-  border-radius: 24px 24px 0 0;
+  aspect-ratio: 1 / 0.8;
+  border-radius: 26px 26px 0 0;
 }
 .item-top .icon-btn {
   position: absolute;
   z-index: 3;
   left: 14px;
   top: 14px;
-  background: rgb(255 255 255 / 0.92);
+  width: 40px;
+  height: 40px;
+  background: #fff;
 }
 .item-sheet .sheet-close {
   z-index: 3;
-  background: rgb(255 255 255 / 0.92);
+  top: 14px;
+  right: 14px;
+  background: #fff;
 }
 .item-top.bare {
   height: 64px;
@@ -38,7 +42,7 @@
   background: var(--mist);
 }
 .item-sheet:has(.item-top.bare) .grip {
-  background: var(--line);
+  background: #d2d3da;
 }
 .item-head {
   display: grid;
@@ -48,21 +52,18 @@
   padding: 16px 0 2px;
 }
 .item-head .dish-marks,
-.item-head p {
+.item-head p,
+.item-head .served {
   grid-column: 1/-1;
 }
 .item-head h2 {
-  font-size: 25px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
+  font-size: 26px;
 }
 .item-head > b {
-  font-size: 20px;
-  font-weight: 740;
+  font-size: 21px;
 }
 .item-head p {
   color: var(--ink-2);
-  font-size: 15.5px;
 }
 .options {
   margin: 20px 0 0;
@@ -71,16 +72,19 @@
   border-radius: 18px;
   background: var(--mist);
 }
+.sheet-body > .options:first-child {
+  margin-top: 0;
+}
 .options legend {
   float: left;
   width: 100%;
   padding: 12px 0 6px;
-  font-size: 17px;
-  font-weight: 720;
+  font-size: 18px;
+  font-weight: 700;
 }
 .options legend small {
   display: block;
-  font-weight: 440;
+  font-weight: 450;
 }
 .options label {
   clear: both;
@@ -94,7 +98,7 @@
   flex: 1;
 }
 .options label b {
-  font-weight: 580;
+  font-weight: 600;
 }
 .options label.off {
   opacity: 0.5;
@@ -102,10 +106,10 @@
 .options input {
   appearance: none;
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 23px;
+  height: 23px;
   margin: 0 0 0 4px;
-  border: 2px solid #b4bccd;
+  border: 2px solid #b1b2bc;
   border-radius: 7px;
   background: #fff;
   cursor: pointer;
@@ -150,7 +154,7 @@
   min-height: 66px;
   padding: 10px 14px;
   border-radius: 16px;
-  box-shadow: inset 0 0 0 1.5px var(--line);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
 }
 .sizes input {
   position: absolute;
@@ -171,22 +175,22 @@
   outline-offset: 2px;
 }
 .sizes label b {
-  font-size: 17px;
-  font-weight: 740;
+  font-size: 18px;
+  font-weight: 700;
 }
 .item-note {
   display: grid;
   gap: 8px;
   margin-top: 22px;
-  font-weight: 620;
+  font-weight: 650;
 }
 .item-note textarea {
   width: 100%;
   padding: 12px 14px;
   border: 0;
   border-radius: 14px;
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  font-weight: 440;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+  font-weight: 450;
   resize: none;
 }
 .item-foot {
@@ -201,6 +205,7 @@
   border-radius: 15px;
   background: var(--mist);
   color: var(--ink);
+  font-size: 18px;
 }
 .item-foot > .btn:only-child {
   grid-column: 1/-1;

@@ -634,62 +634,6 @@ button.kv small {
 }
 
 /* growth */
-.banner-card {
-  position: relative;
-  display: grid;
-  align-items: end;
-  min-height: 168px;
-  border-radius: 20px;
-  overflow: hidden;
-  background: var(--flame);
-  color: #fff;
-  text-align: left;
-}
-.banner-card .photo {
-  position: absolute;
-  inset: 0 0 0 38%;
-}
-.banner-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, var(--banner) 42%, transparent 82%);
-}
-.banner-card {
-  --banner: var(--flame);
-}
-.banner-card.dark {
-  --banner: #1b1b1f;
-}
-.banner-card.green {
-  --banner: #14713a;
-}
-.banner-card.gold {
-  --banner: #8f5600;
-}
-.banner-card > div {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  justify-items: start;
-  gap: 3px;
-  max-width: 66%;
-  padding: 16px;
-}
-.banner-card b {
-  font-size: 25px;
-  font-weight: 800;
-  line-height: 1.05;
-}
-.banner-card em {
-  margin-top: 7px;
-  padding: 7px 13px;
-  border-radius: 10px;
-  background: #fff;
-  color: var(--ink);
-  font-style: normal;
-  font-weight: 700;
-}
 .banner-row {
   display: grid;
   gap: 8px;

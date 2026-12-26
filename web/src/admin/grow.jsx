@@ -4,6 +4,7 @@ import { count, when } from "../../../lib/core/util.js";
 import { api } from "../shared/api.js";
 import { useAction, useLoad } from "../shared/hooks.js";
 import { PhotoPick } from "../shared/photo.jsx";
+import { Promo } from "../shared/promo.jsx";
 import { useRouter } from "../shared/router.jsx";
 import {
   Bones,
@@ -76,16 +77,7 @@ const running = b =>
       : b.ends && b.ends < Date.now()
         ? ["Ended", "bad"]
         : ["Showing", "good"];
-export const BannerCard = ({ b }) => (
-  <div className={cx("banner-card", b.tone)}>
-    <Photo src={b.photo} />
-    <div>
-      <b>{b.title || "Big words"}</b>
-      {b.text && <span>{b.text}</span>}
-      {b.cta && <em>{b.cta}</em>}
-    </div>
-  </div>
-);
+const Preview = ({ b, ...rest }) => <Promo {...b} title={b.title || "Big words"} {...rest} />;
 function Banners() {
   const { data, put } = useLoad("/admin/banners", () => api.get("/admin/banners")),
     [v, setV] = useState(null),
@@ -147,7 +139,7 @@ function Banners() {
         {data.banners.map((b, i) => (
           <article key={b.id} className="banner-row">
             <button type="button" onClick={() => setV({ ...BLANK, ...b })} aria-label={`Change ${b.title}`}>
-              <BannerCard b={b} />
+              <Preview b={b} />
             </button>
             <div>
               <Tag tone={running(b)[1]}>{running(b)[0]}</Tag>
@@ -215,7 +207,7 @@ function Banners() {
       >
         {v && (
           <div className="form">
-            <BannerCard b={v} />
+            <Preview b={v} />
             <Field
               label="Big words"
               value={v.title}

@@ -356,8 +356,8 @@ export const Diet = ({ kind }) => (
 export const Rating = ({ value, votes, big }) =>
   value ? (
     <span className={cx("rating", big && "big", value < 3 ? "low" : value < 4 ? "mid" : "")}>
-      <Star size={big ? 15 : 12} fill="currentColor" aria-hidden />
       {value.toFixed(1)}
+      <Star size={big ? 15 : 12} fill="currentColor" aria-hidden />
       {votes !== undefined && <span className="votes">({votes})</span>}
     </span>
   ) : (

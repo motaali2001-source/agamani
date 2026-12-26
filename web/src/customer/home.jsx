@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, MapPin, Mic, MoonStar, Search, User } from "lucide-react";
-import { useLoad } from "../shared/hooks.js";
+import { useEffect, useState } from "react";
+import { Bell, ChevronDown, Megaphone, Mic, MoonStar, Search, User } from "lucide-react";
+import { useLoad, useStored } from "../shared/hooks.js";
 import { useBackCloses } from "../shared/layers.js";
 import { Link, useRouter } from "../shared/router.jsx";
-import { Bones, Button, Empty, Failed, IconButton, cx } from "../shared/ui.jsx";
-import { Banner, slidesFrom } from "./banner.jsx";
+import { Bones, Button, Empty, Failed, IconButton, Strip, cx } from "../shared/ui.jsx";
 import { Places } from "./cards.jsx";
 import { Filters, NO_FILTERS, filterAsk, filtersOn } from "./filters.jsx";
 import { Foot } from "./foot.jsx";
+import { Promos, promosFrom } from "./promos.jsx";
 import { Again, Explore, FoodStrip, Popular, Recommended, ShelfBones } from "./shelves.jsx";
 import { homeAsk, shelvesAsk, useStore } from "./store.jsx";
 import "./home.css";
@@ -15,7 +15,7 @@ import "./home.css";
 const MEATY = /Chicken|Fish/;
 
 export function Home() {
-  const { boot, spot, veg, setVeg, settings, openPlaces } = useStore(),
+  const { boot, user, spot, veg, setVeg, settings, openPlaces } = useStore(),
     [food, setFood] = useState(""),
     [f, setF] = useState(NO_FILTERS);
   const all = useLoad(...homeAsk(spot, veg)), // what the rows are made of: filters only change the list
@@ -33,11 +33,17 @@ export function Home() {
     setFood("");
     setVeg(false);
   };
+  /** Ways to look around, tucked in between the restaurants. */
+  const between = plain &&
+    shelves && {
+      2: (
+        <Explore picks={shelves.picks} best={offers?.length ? offers[0].text.split(/ (up|above) /)[0] : ""} />
+      ),
+      5: shelves.popular.length > 2 && <Popular dishes={shelves.popular} />
+    };
   return (
     <main className="home">
       <Top />
-      <Banner slides={offers && shelves ? slidesFrom(offers, shelves.picks) : []} />
-      <div className="banner-room" />
       <div className="home-body">
         <FoodStrip
           list={boot.cravings.filter(c => !veg || !MEATY.test(c.name))}
@@ -46,9 +52,14 @@ export function Home() {
         />
         <Filters value={f} onChange={setF} cuisines={all.data?.cuisines} count={data?.cards.length} />
         {!settings.open.ordering && (
-          <p className="strip warn">
+          <Strip tone="warn" icon={Megaphone}>
             {settings.open.note || "Ordering is paused for now. You can still look around."}
-          </p>
+          </Strip>
+        )}
+        {settings.notice && (
+          <Strip tone="sky" icon={Megaphone}>
+            {settings.notice}
+          </Strip>
         )}
         {first && (
           <p className="asleep-note">
@@ -66,29 +77,30 @@ export function Home() {
             Preview: these restaurants and their ratings are samples, and orders are only tests.
           </p>
         )}
-        {plain && !shelves && <ShelfBones />}
-        {plain && best.length > 3 && <Recommended cards={best.slice(0, 12)} />}
+        {plain && <Promos list={promosFrom(all.data?.banners, offers)} />}
+        {plain && user && !shelves && <ShelfBones />}
         {plain && shelves?.again.length > 0 && <Again meals={shelves.again} />}
-        {plain && shelves && (
-          <Explore
-            picks={shelves.picks}
-            best={offers?.length ? offers[0].text.split(/ (up|above) /)[0] : ""}
-          />
-        )}
-        {plain && shelves?.popular.length > 2 && <Popular dishes={shelves.popular} />}
+        {plain && best.length > 3 && <Recommended cards={best.slice(0, 12)} />}
         <section className="shelf" aria-labelledby="near">
-          <h2 id="near" className="caps">
-            {heading({ data, food, used })}
-          </h2>
+          <div className="shelf-top">
+            <h2 id="near" className="heading">
+              {heading({ data, food, used })}
+            </h2>
+            {!plain && (
+              <button type="button" className="link" onClick={clear}>
+                Clear
+              </button>
+            )}
+          </div>
           {error && !data ? (
             <Failed error={error} retry={refresh} />
           ) : !data ? (
             <Bones count={3} />
           ) : data.cards.length ? (
-            <Places key={food} cards={data.cards} />
+            <Places key={food} cards={data.cards} between={between} />
           ) : !plain || veg ? (
             <Empty title="Nothing here right now" text="Try another food, or take a filter off.">
-              <Button kind="quiet" onClick={clear}>
+              <Button kind="line" onClick={clear}>
                 Clear everything
               </Button>
             </Empty>
@@ -122,39 +134,39 @@ const firstToOpen = (cards = []) =>
 const HINTS = ["biryani", "pizza", "butter chicken", "burger", "momo", "masala dosa"];
 /** Where it goes, who you are, and search. The search row stays at the top while the rest scrolls away. */
 function Top() {
-  const { spot, user, veg, setVeg, openPlaces } = useStore(),
+  const { boot, spot, user, veg, setVeg, openPlaces } = useStore(),
     { go } = useRouter(),
     [hint, setHint] = useState(0),
-    [stuck, setStuck] = useState(false),
-    edge = useRef(null);
+    [read] = useStored("ag-news-read", 0),
+    news = boot.news[0];
   useEffect(() => {
     const t = setInterval(() => setHint(h => (h + 1) % HINTS.length), 2800);
     return () => clearInterval(t);
-  }, []);
-  useEffect(() => {
-    const o = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting));
-    o.observe(edge.current);
-    return () => o.disconnect();
   }, []);
   return (
     <>
       <header className="top">
         <button type="button" className="where" onClick={openPlaces}>
-          <MapPin size={25} fill="currentColor" stroke="var(--flame)" strokeWidth={1.6} aria-hidden />
-          <span>
-            <b>
-              {spot.label}
-              <ChevronDown size={19} strokeWidth={2.6} aria-hidden />
-            </b>
-            <small>{spot.area || "Choose where to deliver"}</small>
-          </span>
+          <b>
+            {spot.label}
+            <ChevronDown size={22} strokeWidth={2.6} aria-hidden />
+          </b>
+          <small>{spot.area || "Choose where to deliver"}</small>
         </button>
+        {news && (
+          <Link
+            to="/updates"
+            className={cx("top-news", news.at > read && "new")}
+            aria-label={news.at > read ? "Updates, one is new" : "Updates"}
+          >
+            <Bell size={24} aria-hidden />
+          </Link>
+        )}
         <Link to="/account" className="my-account" aria-label="Your account">
-          {user?.name ? user.name[0].toUpperCase() : <User size={21} aria-hidden />}
+          {user?.name ? user.name[0].toUpperCase() : <User size={22} aria-hidden />}
         </Link>
       </header>
-      <i ref={edge} className="top-edge" />
-      <div className={cx("top-seek", stuck && "stuck")}>
+      <div className="top-seek">
         <div className="seek">
           <button type="button" className="seek-main" onClick={() => go("/search")}>
             <Search size={21} strokeWidth={2.4} aria-hidden />
@@ -165,11 +177,7 @@ function Top() {
           <IconButton icon={Mic} label="Search by voice" onClick={() => go("/search?voice=1")} />
         </div>
         <label className={cx("veg-toggle", veg && "on")}>
-          <span>
-            Veg
-            <br />
-            mode
-          </span>
+          <span>Veg mode</span>
           <input type="checkbox" role="switch" checked={veg} onChange={e => setVeg(e.target.checked)} />
           <i aria-hidden />
         </label>

@@ -13,7 +13,7 @@
     { "source": "/rider/:path*", "destination": "/rider" },
     { "source": "/admin/:path*", "destination": "/admin" },
     {
-      "source": "/((?!api/|assets/|food/|icons/|_vercel/|\\.well-known/|restaurant|rider|admin|terms|privacy|refunds|credits|delete-account|sw\\.js).*)",
+      "source": "/((?!api/|assets/|food/|fonts/|icons/|_vercel/|\\.well-known/|restaurant|rider|admin|terms|privacy|refunds|credits|delete-account|sw\\.js).*)",
       "destination": "/"
     }
   ],
@@ -38,6 +38,12 @@
     {
       "source": "/assets/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=2592000, stale-while-revalidate=86400" }
+      ]
     },
     {
       "source": "/food/(.*)",

@@ -48,6 +48,7 @@ export function RideStore({ children }) {
   useEffect(() => {
     refresh();
   }, [refresh]);
+  usePoll(refresh, 15 * 60e3, { on: !!boot }); // news, papers and pay rules, while the app stays open
   const look = useCallback(async () => {
     const l = await api.get("/ride/live");
     setLive({ ...l, trips: inOrder(l.trips), skew: l.now - Date.now() });

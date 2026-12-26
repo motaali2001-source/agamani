@@ -4,7 +4,8 @@ import { clock } from "../../../lib/core/util.js";
 import { api } from "../shared/api.js";
 import { useAction } from "../shared/hooks.js";
 import { Button, Chip, IconButton, Photo, Sheet, StarPicker, useSay } from "../shared/ui.jsx";
-// The panels that open from an order: cancelling, talking to the rider, and rating.
+import { talkWith } from "./track.jsx";
+// The panels that open from an order: cancelling, talking to the restaurant or the rider, and rating.
 
 const WHY = [
   "Ordered by mistake",
@@ -45,19 +46,32 @@ export function CancelSheet({ open, onClose, onCancel, busy, paid }) {
   );
 }
 
-const QUICK = [
-  "I'm at the gate",
-  "Please come to the back entrance",
-  "Call when you arrive",
-  "Leave it with the guard"
-];
-export function ChatSheet({ open, onClose, o, onSent }) {
-  const [text, setText] = useState(""),
+const QUICK = {
+  rider: [
+    "I'm at the gate",
+    "Please come to the back entrance",
+    "Call when you arrive",
+    "Leave it with the guard"
+  ],
+  resto: [
+    "Less spicy, please",
+    "Please pack the gravy separately",
+    "How long will it take?",
+    "No onion or garlic"
+  ]
+};
+/** who: "rider" or "resto" */
+export function ChatSheet({ open, who, onClose, o, onSent }) {
+  const kept = useRef(who); // stays on the same person while the panel slides away
+  if (open) kept.current = who;
+  const to = kept.current || "rider",
+    talk = talkWith(o, to),
+    [text, setText] = useState(""),
     say = useSay(),
     end = useRef(null),
     send = useAction(async t => {
       try {
-        onSent((await api.post(`/orders/${o.id}/message`, { text: t })).message);
+        onSent((await api.post(`/orders/${o.id}/message`, { text: t, to })).message);
         setText("");
       } catch (e) {
         say.fail(e);
@@ -65,12 +79,12 @@ export function ChatSheet({ open, onClose, o, onSent }) {
     });
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
-  }, [open, o.messages.length]);
+  }, [open, talk.length]);
   return (
     <Sheet
       open={open}
       onClose={onClose}
-      title={o.rider?.name || "Messages"}
+      title={(to === "resto" ? o.rest.name : o.rider?.name) || "Messages"}
       foot={
         <form
           className="chat-form"
@@ -92,16 +106,19 @@ export function ChatSheet({ open, onClose, o, onSent }) {
       }
     >
       <div className="chat">
-        {o.messages.map(m => (
+        {talk.map(m => (
           <p key={m.id} className={m.from === "user" ? "me" : ""}>
             {m.text}
-            <small>{clock(m.at)}</small>
+            <small>
+              {m.from === "admin" && "Agamani, "}
+              {clock(m.at)}
+            </small>
           </p>
         ))}
         <i ref={end} />
       </div>
       <div className="wrap">
-        {QUICK.map(q => (
+        {QUICK[to].map(q => (
           <Chip key={q} onClick={() => send.run(q)}>
             {q}
           </Chip>

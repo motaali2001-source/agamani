@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Plus, Trash2, X } from "lucide-react";
+import { MARKS } from "../../../lib/core/menu-list.js";
 import { api } from "../shared/api.js";
 import { useAction } from "../shared/hooks.js";
 import { PhotoPick } from "../shared/photo.jsx";
@@ -18,7 +19,6 @@ import { useShop } from "./store.jsx";
 import { SpanEditor } from "./hours.jsx";
 // Everything about one dish. The basics come first; the rest opens when it is needed.
 
-export const MARKS = { new: "New", spicy: "Spicy", chef: "Chef's special", jain: "Jain" };
 const shortId = () => Math.random().toString(36).slice(2, 8);
 const BLANK = {
   name: "",
