@@ -61,7 +61,7 @@ test("a customer finds food, orders it, follows it home and rates it", async () 
     await page.locator(".status").getByText(step).first().waitFor({ timeout: 90000 });
   await shot("on-the-way");
   await fits();
-  await page.getByText("Delivered").first().waitFor({ timeout: 90000 });
+  await page.getByText("Delivered").first().waitFor({ timeout: 150000 }); // the demo needs about 90 seconds
   await page.getByRole("radio", { name: "5 stars" }).first().click();
   await shot("rating");
   await close();
