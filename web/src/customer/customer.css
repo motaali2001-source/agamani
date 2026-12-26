@@ -2063,8 +2063,8 @@ html.with-tabs {
 .petal-fall span {
   position: absolute;
   top: -50px;
-  color: #fff;
-  filter: drop-shadow(0 2px 5px rgb(20 22 32 / 0.35));
+  color: #f3a712; /* marigold, with every fourth flower in flame */
+  filter: drop-shadow(0 2px 4px rgb(20 22 32 / 0.2));
   animation: petal-fall linear forwards;
 }
 .petal-fall .petal {

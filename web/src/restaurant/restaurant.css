@@ -1,4 +1,4 @@
-/* The restaurant app. Kitchen tickets on a dark rail: big quantities, one clear next step on each. */
+/* The restaurant app. Paper kitchen tickets: big quantities, one clear next step on each. */
 #root {
   min-height: 100dvh;
   padding-bottom: calc(84px + var(--safe-b));
@@ -499,7 +499,7 @@ body:has(.incoming) .toasts {
 .prep output b {
   font-size: 32px;
   font-weight: 720;
-  color: #fff;
+  color: var(--ink);
   margin-right: 4px;
 }
 

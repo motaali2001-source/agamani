@@ -504,7 +504,7 @@
 .secret dd {
   font-size: 25px;
   font-weight: 680;
-  color: #fff;
+  color: var(--ink);
   letter-spacing: 0.03em;
 }
 

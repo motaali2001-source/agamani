@@ -15,7 +15,7 @@ export async function openApp(
   browser,
   base,
   path,
-  { size = PHONE, name = path.split("/")[1] || "customer" } = {}
+  { size = PHONE, name = path.split("/")[1] || "customer", at } = {}
 ) {
   const small = size.width < 700,
     context = await browser.newContext({
@@ -40,6 +40,7 @@ export async function openApp(
     url => !url.href.startsWith(base),
     route => route.abort()
   );
+  if (at) await context.clock.setSystemTime(at); // the phone's clock starts there and then runs as usual
   await page.goto(base + path);
   let n = 0;
   return {

@@ -16,7 +16,11 @@ after(async () => {
   await browser?.close();
   await site?.stop();
 });
-const open = (path, options) => openApp(browser, site.base, path, options);
+// The demo runs in the phone, on the phone's clock. 1 pm in India today keeps every sample kitchen open, whenever the tests run.
+const IST = 330 * 60000,
+  DAY = 86400000,
+  LUNCH = Math.floor((Date.now() + IST) / DAY) * DAY - IST + 13 * 3600000;
+const open = (path, options) => openApp(browser, site.base, path, { at: LUNCH, ...options });
 const digits = text => text.replace(/\D/g, "");
 /** What the demo has stored for the order this rider is carrying. */
 const carried = page =>
