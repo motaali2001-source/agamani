@@ -1,0 +1,141 @@
+/* Policy pages: plain words on a plain page, in the same type as the apps. */
+:root {
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    17px/1.6 "Anek Latin Variable",
+    system-ui,
+    sans-serif;
+  color: #0f1730;
+  background: #fff;
+}
+header {
+  background: #0a1128;
+  color: #fff;
+}
+header a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 22px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 23px;
+  font-weight: 700;
+  font-stretch: 118%;
+}
+header img {
+  width: 36px;
+  height: 36px;
+}
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 34px 22px 60px;
+}
+h1 {
+  margin: 0 0 6px;
+  font-size: clamp(32px, 8vw, 46px);
+  font-stretch: 118%;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+h2 {
+  margin: 36px 0 6px;
+  font-size: 22px;
+  font-stretch: 110%;
+  line-height: 1.25;
+}
+p,
+ul,
+table {
+  margin: 8px 0;
+}
+ul {
+  padding-left: 22px;
+}
+li {
+  margin: 6px 0;
+}
+a {
+  color: #b52f08;
+}
+a:focus-visible {
+  outline: 3px solid #c9a25e;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.when {
+  color: #55607a;
+}
+.go {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 13px 22px;
+  border-radius: 14px;
+  background: #d63c0f;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.45;
+}
+td,
+th {
+  padding: 10px 14px 10px 0;
+  border-bottom: 1px solid #e3e7ef;
+  text-align: left;
+  vertical-align: top;
+}
+td:last-child {
+  padding-right: 0;
+}
+.box {
+  margin: 22px 0;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: #f3f5f9;
+}
+.box p {
+  margin: 0;
+}
+.box dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.box dl div:first-of-type {
+  margin-top: 8px;
+}
+.box dl div:not([hidden]) {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+}
+.box dt {
+  color: #55607a;
+}
+.box dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 22px 50px;
+}

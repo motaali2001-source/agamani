@@ -1,0 +1,57 @@
+{
+  "id": "/",
+  "name": "Agamani: food delivery",
+  "short_name": "Agamani",
+  "description": "Food from kitchens near you, with live tracking to your door.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a1128",
+  "theme_color": "#0a1128",
+  "lang": "en-IN",
+  "categories": [
+    "food",
+    "shopping"
+  ],
+  "icons": [
+    {
+      "src": "/icons/customer-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/customer-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/customer-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Search dishes",
+      "url": "/search",
+      "icons": [
+        {
+          "src": "/icons/customer-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Your orders",
+      "url": "/orders",
+      "icons": [
+        {
+          "src": "/icons/customer-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

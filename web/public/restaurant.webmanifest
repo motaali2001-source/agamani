@@ -1,0 +1,57 @@
+{
+  "id": "/restaurant",
+  "name": "Agamani for restaurants",
+  "short_name": "Agamani Shop",
+  "description": "Take orders, manage your menu and see what you earn.",
+  "start_url": "/restaurant",
+  "scope": "/restaurant",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#d63c0f",
+  "theme_color": "#0a1128",
+  "lang": "en-IN",
+  "categories": [
+    "food",
+    "business"
+  ],
+  "icons": [
+    {
+      "src": "/icons/restaurant-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/restaurant-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/restaurant-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Menu",
+      "url": "/restaurant/menu",
+      "icons": [
+        {
+          "src": "/icons/restaurant-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Sales",
+      "url": "/restaurant/numbers",
+      "icons": [
+        {
+          "src": "/icons/restaurant-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}
