@@ -17,7 +17,7 @@ if (process.env.SHARE) await page.goto(process.env.SHARE, { waitUntil: "domconte
 await page.goto(base + "/admin", { waitUntil: "domcontentloaded" });
 await page.locator(".live-map .map").waitFor({ timeout: 25000 });
 await page.waitForFunction(
-  () => !document.querySelector(".live-map .map")?.classList.contains("wait"),
+  () => !document.querySelector(".live-map .map")?.classList.contains("is-wait"),
   null,
   { timeout: 25000 }
 );

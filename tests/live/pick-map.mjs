@@ -84,7 +84,7 @@ for (const name of engines) {
     await page.waitForFunction(
       () => {
         const m = document.querySelector(".map.pick-map");
-        return m && !m.classList.contains("wait");
+        return m && !m.classList.contains("is-wait");
       },
       null,
       { timeout: 25000 }
