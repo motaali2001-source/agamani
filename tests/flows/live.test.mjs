@@ -92,7 +92,7 @@ test("a real kitchen, a real rider and a first order on the live server", async 
   await customer.page.locator(".sign .btn").first().click();
   const code = (await customer.page.locator(".sign .strip b").innerText()).replace(/\D/g, "");
   await customer.page.locator(".code input").fill(code);
-  await customer.page.locator('.sign input[autocomplete="name"]').fill("Mehebub Ali");
+  await customer.page.locator('.sign input[autocomplete="name"]').fill("Rina Sen");
   await customer.page.locator(".sign .btn").first().click();
   await customer.page.getByLabel("House, floor, building").fill("Flat 3B, Lake View");
   await customer.page.getByRole("button", { name: "Save and deliver here" }).click();

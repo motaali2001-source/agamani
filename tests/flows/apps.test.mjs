@@ -49,7 +49,7 @@ test("a customer finds food, orders it, follows it home and rates it", async () 
   await page.locator(".sign input").fill("9830012345");
   await page.locator(".sign .btn").first().click();
   await page.locator(".code input").fill(digits(await page.locator(".sign .strip b").innerText()));
-  await page.locator('.sign input[autocomplete="name"]').fill("Mehebub Ali");
+  await page.locator('.sign input[autocomplete="name"]').fill("Rina Sen");
   await page.locator(".sign .btn").first().click();
   await page.getByLabel("House, floor, building").fill("Flat 3B, Lake View");
   await shot("address");
