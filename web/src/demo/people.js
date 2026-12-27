@@ -215,9 +215,9 @@ async function waiting(db, now) {
     created: now,
     data: {
       title: "Weekend biryani",
-      text: "From three kitchens near you",
+      text: "From kitchens rated 4 and up",
       cta: "See them",
-      link: "/on/Biryani",
+      link: "/c/loved",
       photo: "/food/tall/mutton-biryani.webp",
       tone: "red",
       starts: 0,
