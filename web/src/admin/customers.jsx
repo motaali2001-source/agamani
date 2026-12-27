@@ -1,11 +1,10 @@
 import { useState } from "react";
-import { Download } from "lucide-react";
 import { count, day, inr, when } from "../../../lib/core/util.js";
 import { api, query } from "../shared/api.js";
 import { useDebounced, useLoad } from "../shared/hooks.js";
 import { useRouter } from "../shared/router.jsx";
-import { Bones, Button, Chip, Empty, Lanes, Seek, Tag } from "../shared/ui.jsx";
-import { PersonRow, useDownload } from "./parts.jsx";
+import { Bones, Chip, Empty, Lanes, Seek, Tag } from "../shared/ui.jsx";
+import { PersonRow, SheetButton, useDownload } from "./parts.jsx";
 
 export function CustomersPage() {
   const [q, setQ] = useState(""),
@@ -20,9 +19,7 @@ export function CustomersPage() {
     <>
       <div className="tools">
         <Seek value={q} onChange={setQ} placeholder="Name, mobile or email" />
-        <Button kind="line" icon={Download} busy={file.busy} onClick={() => file.get("customers")}>
-          Sheet
-        </Button>
+        <SheetButton file={file} what="customers" />
       </div>
       <Lanes
         label="Which customers"
@@ -36,7 +33,7 @@ export function CustomersPage() {
           ["blocked", "On hold"]
         ]}
       />
-      <div className="wrap">
+      <div className="wrap one-line">
         {[
           ["new", "Newest"],
           ["orders", "Most orders"],
@@ -48,7 +45,7 @@ export function CustomersPage() {
           </Chip>
         ))}
       </div>
-      <section className="block">
+      <section className="block list">
         {!data ? (
           <Bones kind="line" count={6} />
         ) : data.users.length ? (

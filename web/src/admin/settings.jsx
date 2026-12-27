@@ -1,10 +1,38 @@
 import { useEffect, useState } from "react";
-import { Bell, Check, CircleDashed, KeyRound, LogOut, Rocket } from "lucide-react";
+import {
+  Bell,
+  Bike,
+  Building2,
+  Check,
+  CircleDashed,
+  CreditCard,
+  Gift,
+  KeyRound,
+  LogOut,
+  MapPin,
+  ReceiptText,
+  Rocket,
+  ShieldCheck,
+  Store
+} from "lucide-react";
 import { api } from "../shared/api.js";
 import { useAction } from "../shared/hooks.js";
 import { pushState, turnOnPush } from "../shared/device.js";
 import { signOut } from "../shared/partner.jsx";
-import { Button, Field, Row, RupeeField, Seek, Sheet, Strip, Switch, Tag, useSay } from "../shared/ui.jsx";
+import { useRouter } from "../shared/router.jsx";
+import {
+  Button,
+  Empty,
+  Field,
+  Row,
+  RupeeField,
+  Seek,
+  Sheet,
+  Strip,
+  Switch,
+  Tag,
+  useSay
+} from "../shared/ui.jsx";
 import { useAdmin } from "./store.jsx";
 import { useSaver } from "./parts.jsx";
 // How the platform works. Everyone sees their own sign-in here; the rest is for whoever may change it.
@@ -31,7 +59,7 @@ const GROUPS = [
   ],
   [
     "Checking riders",
-    "What a rider has to do before and during work",
+    "Papers, safety test and a daily photo",
     [
       [
         "verify.papers",
@@ -105,7 +133,7 @@ const GROUPS = [
   ],
   [
     "Payment and tax",
-    "",
+    "Cash, online payment and GST",
     [
       ["online.on", "Online payment", "switch"],
       ["cod.on", "Cash on delivery", "switch"],
@@ -117,7 +145,7 @@ const GROUPS = [
   ],
   [
     "Where you deliver",
-    "",
+    "Your town, how far you go and how fast",
     [
       ["city.name", "Town", "text"],
       ["city.lat", "Centre, latitude", "number"],
@@ -129,7 +157,7 @@ const GROUPS = [
   ],
   [
     "Membership and invites",
-    "",
+    "Agamani Plus, and credit for bringing friends",
     [
       ["plus.on", "Agamani Plus", "switch"],
       ["plus.price", "Price", "money"],
@@ -144,7 +172,7 @@ const GROUPS = [
   ],
   [
     "Signing in",
-    "",
+    "Codes for customers by email",
     [
       [
         "signin.code",
@@ -155,6 +183,8 @@ const GROUPS = [
     ]
   ]
 ];
+const ICONS = [Building2, ShieldCheck, Store, Bike, ReceiptText, CreditCard, MapPin, Gift, KeyRound]; // one for each group above
+const spot = title => `set-${title.toLowerCase().replaceAll(" ", "-")}`; // where a group is on the page
 const pick = (o, path) => path.split(".").reduce((x, k) => x[k], o),
   put = (o, path, v) => {
     const [a, b] = path.split(".");
@@ -203,7 +233,7 @@ function Me() {
       {push !== "none" && (
         <Row
           icon={Bell}
-          title="Notifications on this phone"
+          title="Notifications on this device"
           text={
             push === "on"
               ? "Problems, applications and SOS calls"
@@ -261,6 +291,12 @@ function All() {
     });
   useEffect(() => setS(boot.settings), [boot.settings]);
   const send = next => save.run(() => api.post("/admin/settings", next), "Settings saved");
+  const groups = GROUPS.map(([title, text, list], i) => ({
+    title,
+    text,
+    Icon: ICONS[i],
+    shown: list.filter(([, label, , note]) => `${title} ${label} ${note || ""}`.toLowerCase().includes(words))
+  })).filter(g => g.shown.length);
   const field = ([path, label, kind, note]) => {
     const v = pick(s, path),
       set = x => setS(o => put(o, path, x));
@@ -300,22 +336,21 @@ function All() {
         )}
       </section>
       <Seek value={q} onChange={setQ} placeholder="Find a setting" />
-      {GROUPS.map(([title, text, list]) => {
-        const shown = words
-          ? list.filter(([, label, , note]) =>
-              `${title} ${label} ${note || ""}`.toLowerCase().includes(words)
-            )
-          : list;
-        return shown.length ? (
-          <details key={title + (words ? "q" : "")} className="block fold" open={!!words}>
+      <section className="block folds">
+        {groups.map(({ title, text, Icon, shown }) => (
+          <details key={title + (words ? "q" : "")} id={spot(title)} className="fold" open={!!words}>
             <summary>
+              <span className="row-icon">
+                <Icon size={20} aria-hidden />
+              </span>
               <h2>{title}</h2>
-              {text && <small>{text}</small>}
+              <small>{text}</small>
             </summary>
             <div className="setting-grid">{shown.map(field)}</div>
           </details>
-        ) : null;
-      })}
+        ))}
+        {!groups.length && <Empty title="No setting matches" text="Try one word, like rain or commission." />}
+      </section>
       {dirty && (
         <div className="save-bar">
           <span>Not saved yet</span>
@@ -330,13 +365,32 @@ function All() {
     </>
   );
 }
+/** Where a step is done in this panel: a group of settings, or a page. The others need a key in Vercel, as their text says. */
+const FIX = {
+  fssai: "Your business",
+  support: "Your business",
+  legal: "Your business",
+  gst: "Your business",
+  shops: "/restaurants?add=1",
+  riders: "/riders?add=1"
+};
 function GoLive() {
   const { boot, setBoot, may } = useAdmin(),
+    { go: visit } = useRouter(),
     [open, setOpen] = useState(false),
     [sure, setSure] = useState(""),
     say = useSay(),
     live = !boot.settings.preview,
-    ready = boot.setup.filter(x => x.must).every(x => x.done);
+    must = boot.setup.filter(x => x.must),
+    done = must.filter(x => x.done).length,
+    ready = done === must.length,
+    todo = boot.setup.filter(x => !x.done).sort((a, b) => b.must - a.must);
+  const fix = to => {
+    if (to[0] === "/") return visit(to);
+    const group = document.getElementById(spot(to));
+    group.open = true;
+    group.scrollIntoView({ block: "start" });
+  };
   const go = useAction(async () => {
     try {
       setBoot(await api.post("/admin/live", { on: true, sure }));
@@ -349,29 +403,50 @@ function GoLive() {
   if (!boot.setup.length || (live && ready)) return null;
   return (
     <section className="block go-live">
-      <h2>
-        <Rocket size={22} aria-hidden />
-        {live ? "Setup" : "Get ready to go live"}
-      </h2>
-      <p>
-        {live
-          ? "You're live. A few things still need attention."
-          : "Customers see sample restaurants until you finish this."}
-      </p>
+      <header>
+        <span className="row-icon">
+          <Rocket size={20} aria-hidden />
+        </span>
+        <h2>{live ? "Setup" : "Get ready to go live"}</h2>
+        <b>
+          {done} of {must.length}
+        </b>
+        <p className="muted">
+          {live
+            ? "You're live. A few things still need attention."
+            : "Customers see sample restaurants until you finish this."}
+        </p>
+      </header>
+      <div className="meter" aria-hidden>
+        <i style={{ width: `${(done / must.length) * 100}%` }} />
+      </div>
       <ul>
-        {boot.setup.map(x => (
-          <li key={x.id} className={x.done ? "done" : ""}>
-            {x.done ? <Check size={20} aria-hidden /> : <CircleDashed size={20} aria-hidden />}
+        {todo.map(x => (
+          <li key={x.id}>
+            <CircleDashed size={20} aria-hidden />
             <span>
               <b>
-                {x.text}
-                {!x.must && <small> optional</small>}
+                {x.text} {!x.must && <Tag>Optional</Tag>}
               </b>
-              {!x.done && <small>{x.help}</small>}
+              <small>{x.help}</small>
             </span>
+            {FIX[x.id] && (
+              <Button size="small" kind="line" onClick={() => fix(FIX[x.id])}>
+                {FIX[x.id][0] === "/" ? "Add" : "Fill in"}
+              </Button>
+            )}
           </li>
         ))}
       </ul>
+      <p className="done">
+        {boot.setup
+          .filter(x => x.done)
+          .map(x => (
+            <span key={x.id}>
+              <Check size={17} aria-hidden /> {x.text}
+            </span>
+          ))}
+      </p>
       {!live &&
         (may("team") ? (
           <Button wide disabled={!ready} onClick={() => setOpen(true)}>

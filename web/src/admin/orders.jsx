@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
-import { Download } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
+import { dayStart, when } from "../../../lib/core/util.js";
 import { api, query } from "../shared/api.js";
 import { useDebounced, useLoad } from "../shared/hooks.js";
 import { Bones, Button, Chip, Empty, Failed, Lanes, Seek } from "../shared/ui.jsx";
 import { useAdmin } from "./store.jsx";
-import { OrderRow, useDownload } from "./parts.jsx";
+import { DayChip, OrderRow, SheetButton, useDownload } from "./parts.jsx";
 // Every order there has ever been.
 
 const STATUS = [
@@ -31,21 +31,11 @@ export function OrdersPage() {
     <>
       <div className="tools">
         <Seek value={q} onChange={setQ} placeholder="Order code, name or mobile" />
-        {may("reports") && (
-          <Button kind="line" icon={Download} busy={file.busy} onClick={() => file.get("orders", 92)}>
-            Sheet
-          </Button>
-        )}
+        {may("reports") && <SheetButton file={file} what="orders" days={92} />}
       </div>
       <Lanes label="Which orders" value={status} onChange={setStatus} options={STATUS} />
       <div className="wrap">
-        <input
-          type="date"
-          className="chip date"
-          value={day}
-          onChange={e => setDay(e.target.value)}
-          aria-label="Orders from one day"
-        />
+        <DayChip value={day} onChange={setDay} label="Orders from one day" />
         <Chip on={pay === "cod"} onClick={() => setPay(pay === "cod" ? "" : "cod")}>
           Cash
         </Chip>
@@ -53,7 +43,7 @@ export function OrdersPage() {
           Online
         </Chip>
       </div>
-      <section className="block">
+      <section className="block list">
         {!data ? (
           error ? (
             <Failed error={error} retry={refresh} />
@@ -61,7 +51,7 @@ export function OrdersPage() {
             <Bones kind="line" count={6} />
           )
         ) : data.orders.length ? (
-          data.orders.map(o => <OrderRow key={o.id} o={o} />)
+          <ByDay list={data.orders} />
         ) : (
           <Empty title="No orders match" text="Try fewer filters." />
         )}
@@ -78,4 +68,19 @@ export function OrdersPage() {
       )}
     </>
   );
+}
+/** Orders under the day they were placed on, newest first. One that was booked ahead keeps its own date. */
+function ByDay({ list }) {
+  let last = Infinity;
+  return list.map(o => {
+    const at = dayStart(o.placed),
+      head = at < last;
+    if (head) last = at;
+    return (
+      <Fragment key={o.id}>
+        {head && <h2 className="day-head">{when(o.placed, Date.now()).replace(/, [\d:]+ [ap]m$/, "")}</h2>}
+        <OrderRow o={o} dated={at !== last} />
+      </Fragment>
+    );
+  });
 }

@@ -7,7 +7,8 @@ function niceTop(max) {
   const unit = 10 ** Math.floor(Math.log10(max));
   return [1, 2, 4, 5, 8, 10].map(m => m * unit).find(v => v >= max);
 }
-/** rows: [{ key, label, value, note }]. format turns a value into words; axis turns it into a short axis label. */
+/** rows: [{ key, label, value, note, was }]. format turns a value into words; axis turns it into a short axis label.
+ *  was: the same moment in an earlier week, as a wide grey bar behind. The page names both colours with <Key>. */
 export function Bars({ rows, format, axis = format, title, height = 180, start = -1 }) {
   const box = useRef(null),
     [width, setWidth] = useState(0),
@@ -17,7 +18,8 @@ export function Bars({ rows, format, axis = format, title, height = 180, start =
     o.observe(box.current);
     return () => o.disconnect();
   }, []);
-  const top = niceTop(Math.max(...rows.map(r => r.value), 0)),
+  const versus = rows.some(r => r.was !== undefined),
+    top = niceTop(Math.max(...rows.map(r => Math.max(r.value, r.was || 0)), 0)),
     left = 44,
     bottom = 24,
     plot = height - bottom - 8,
@@ -25,8 +27,15 @@ export function Bars({ rows, format, axis = format, title, height = 180, start =
     bar = Math.min(24, Math.max(3, step - Math.max(2, step * 0.3)));
   const every = Math.ceil(rows.length / Math.max(1, Math.floor((width - left) / 52))),
     sel = rows[Math.min(at, rows.length - 1)],
-    marks = rows.some(r => r.value > 0) ? [0, 0.5, 1] : [0];
+    marks = rows.some(r => r.value > 0 || r.was > 0) ? [0, 0.5, 1] : [0];
   const y = v => 8 + plot - (v / top) * plot;
+  const shape = (i, v, wide) => {
+    const h = Math.max(2, (v / top) * plot),
+      x = left + step * i + (step - wide) / 2,
+      round = Math.min(4, h, wide / 2),
+      yy = 8 + plot - h;
+    return `M${x} ${yy + h}V${yy + round}Q${x} ${yy} ${x + round} ${yy}H${x + wide - round}Q${x + wide} ${yy} ${x + wide} ${yy + round}V${yy + h}Z`;
+  };
   const touch = e => {
     const r = box.current.getBoundingClientRect(),
       i = Math.floor((e.clientX - r.left - left) / step);
@@ -39,7 +48,7 @@ export function Bars({ rows, format, axis = format, title, height = 180, start =
     setAt(i => Math.min(rows.length - 1, Math.max(0, i + move)));
   };
   return (
-    <figure className="bars">
+    <figure className={versus ? "bars versus" : "bars"}>
       <figcaption>
         <b>{sel ? format(sel.value) : ""}</b>
         <span>{sel?.note || sel?.label}</span>
@@ -57,6 +66,7 @@ export function Bars({ rows, format, axis = format, title, height = 180, start =
       >
         {width > 0 && (
           <svg width={width} height={height} aria-hidden="true">
+            {versus && <rect className="at" x={left + step * at} y={0} width={step} height={height} rx={6} />}
             {marks.map(f => (
               <g key={f}>
                 <line x1={left} x2={width} y1={y(top * f)} y2={y(top * f)} className={f ? "grid" : "base"} />
@@ -65,21 +75,19 @@ export function Bars({ rows, format, axis = format, title, height = 180, start =
                 </text>
               </g>
             ))}
-            {rows.map((r, i) => {
-              const h = r.value > 0 ? Math.max(2, (r.value / top) * plot) : 0,
-                x = left + step * i + (step - bar) / 2,
-                round = Math.min(4, h, bar / 2),
-                yy = 8 + plot - h;
-              return (
-                h > 0 && (
+            {rows.map(
+              (r, i) => r.was > 0 && <path key={`was${r.key}`} className="was" d={shape(i, r.was, bar)} />
+            )}
+            {rows.map(
+              (r, i) =>
+                r.value > 0 && (
                   <path
                     key={r.key}
                     className={i === at ? "bar on" : "bar"}
-                    d={`M${x} ${yy + h}V${yy + round}Q${x} ${yy} ${x + round} ${yy}H${x + bar - round}Q${x + bar} ${yy} ${x + bar} ${yy + round}V${yy + h}Z`}
+                    d={shape(i, r.value, versus ? Math.max(3, bar * 0.5) : bar)}
                   />
                 )
-              );
-            })}
+            )}
             {rows.map((r, i) =>
               i % every === 0 ? (
                 <text
@@ -110,6 +118,12 @@ export function Bars({ rows, format, axis = format, title, height = 180, start =
     </figure>
   );
 }
+/** What the two colours of a chart with an earlier week stand for. */
+export const Key = ({ now, was }) => (
+  <span className="key">
+    <i /> {now} <i className="was" /> {was}
+  </span>
+);
 /** 1,24,000 becomes 1.2L, the way amounts are said in India. */
 export function shortRupees(paise) {
   const n = paise / 100;

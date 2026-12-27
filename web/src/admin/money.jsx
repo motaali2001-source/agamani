@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Download, WalletCards } from "lucide-react";
+import { WalletCards } from "lucide-react";
 import { count, day, inr, sum, when } from "../../../lib/core/util.js";
 import { api } from "../shared/api.js";
 import { useAction, useLoad } from "../shared/hooks.js";
@@ -19,7 +19,7 @@ import {
   useSay
 } from "../shared/ui.jsx";
 import { useAdmin } from "./store.jsx";
-import { CallLink, Facts, useDownload } from "./parts.jsx";
+import { CallLink, Facts, SheetButton, useDownload } from "./parts.jsx";
 // Paying restaurants and riders, the cash riders carry, and refunds.
 
 const TABS = [
@@ -35,15 +35,7 @@ export function MoneyPage() {
     <>
       <div className="between">
         <Lanes label="What" value={tab} onChange={setTab} options={TABS} />
-        <Button
-          size="small"
-          kind="line"
-          icon={Download}
-          busy={file.busy}
-          onClick={() => file.get("payouts", 92)}
-        >
-          Sheet
-        </Button>
+        <SheetButton file={file} what="payouts" days={92} size="small" />
       </div>
       {tab === "cash" ? <Cash /> : tab === "refunds" ? <Refunds /> : <Payouts key={tab} party={tab} />}
     </>
@@ -137,7 +129,7 @@ function Payouts({ party }) {
                 {day(d.since)}
                 {d.cash > 0 && `, holding ${inr(d.cash)}`}
               </small>
-              {!account(d) && <Tag tone="wait">No account yet</Tag>}
+              {!account(d) && <small className="lacks">No account yet</small>}
             </span>
             <strong className={d.amount < 0 ? "down" : ""}>{inr(d.amount)}</strong>
             <Button size="small" kind="line" disabled={d.amount <= 0} onClick={() => setMake(d)}>
@@ -286,7 +278,7 @@ function Payouts({ party }) {
                       ["IFSC", pay.bank.ifsc]
                     ]
                   : [["UPI ID", pay.upi]]),
-                ["Mobile", <CallLink key="p" phone={pay.phone} />]
+                ["Mobile", pay.phone && <CallLink key="p" phone={pay.phone} />]
               ]}
             />
             <p className="muted">

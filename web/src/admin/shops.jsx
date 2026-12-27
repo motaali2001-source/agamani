@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { CheckSquare2, Download, Plus, X } from "lucide-react";
+import { CheckSquare2, Plus, X } from "lucide-react";
 import { count, day } from "../../../lib/core/util.js";
 import { api } from "../shared/api.js";
 import { useAction, useLoad } from "../shared/hooks.js";
@@ -19,7 +19,7 @@ import {
   Tag
 } from "../shared/ui.jsx";
 import { useAdmin } from "./store.jsx";
-import { PasswordSheet, PersonRow, Status, useDownload, useSaver } from "./parts.jsx";
+import { PasswordSheet, PersonRow, SheetButton, Status, useDownload, useSaver } from "./parts.jsx";
 // Every restaurant, the ones waiting first, and changes for many of them at once.
 
 const LiveMap = lazy(() => import("../shared/map.jsx").then(m => ({ default: m.LiveMap })));
@@ -59,38 +59,32 @@ export function ShopsPage() {
     <>
       <div className="tools">
         <Seek value={q} onChange={setQ} placeholder="Name, area or mobile" />
+        <SheetButton file={file} what="restaurants" />
         <Button icon={Plus} onClick={() => setAdding(true)}>
           Add
         </Button>
       </div>
-      <Lanes
-        label="Which restaurants"
-        value={lane}
-        onChange={setTab}
-        options={Object.entries(LANES)
-          .map(([k, [name, f]]) => [k, name, all.filter(f).length])
-          .filter(([k, , n]) => n || k === "all" || k === lane)}
-      />
-      <div className="wrap">
+      <div className="between">
+        <Lanes
+          label="Which restaurants"
+          value={lane}
+          onChange={setTab}
+          options={Object.entries(LANES)
+            .map(([k, [name, f]]) => [k, name, all.filter(f).length])
+            .filter(([k, , n]) => n || k === "all" || k === lane)}
+        />
         <Button
           size="small"
-          kind="line"
-          icon={CheckSquare2}
+          kind={picked ? "night" : "line"}
+          className="to-sheet"
+          icon={picked ? X : CheckSquare2}
+          aria-label={picked ? "Stop choosing" : "Choose many"}
           onClick={() => setPicked(picked ? null : new Set())}
         >
           {picked ? "Stop choosing" : "Choose many"}
         </Button>
-        <Button
-          size="small"
-          kind="line"
-          icon={Download}
-          busy={file.busy}
-          onClick={() => file.get("restaurants")}
-        >
-          Sheet
-        </Button>
       </div>
-      <section className="block">
+      <section className="block list">
         {!data ? (
           <Bones kind="line" count={5} />
         ) : rows.length ? (
@@ -107,8 +101,7 @@ export function ShopsPage() {
               end={
                 <span className="wrap">
                   {s.featured && <Tag tone="sky">Featured</Tag>}
-                  {s.papers && <Tag tone="wait">Paper to check</Tag>}
-                  <Status is={s.status} />
+                  {s.papers ? <Tag tone="wait">Paper to check</Tag> : <Status is={s.status} />}
                 </span>
               }
               sub={s.status === "live" ? (s.state ? "Open now" : s.reason || "Closed") : day(s.created)}

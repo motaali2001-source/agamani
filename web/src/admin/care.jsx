@@ -65,7 +65,7 @@ export function HelpPage() {
           </Chip>
         ))}
       </div>
-      <section className="block">
+      <section className="block list">
         {!data ? (
           <Bones kind="line" count={4} />
         ) : data.tickets.length ? (
@@ -178,7 +178,7 @@ export function ReviewsPage() {
           ["hidden", "Hidden"]
         ]}
       />
-      <section className="block">
+      <section className="block list reviews">
         {!data ? (
           <Bones kind="line" count={4} />
         ) : data.reviews.length ? (

@@ -134,7 +134,7 @@ export function CustomerPage({ id }) {
             <h2>Details</h2>
             <Facts
               list={[
-                ["Mobile", <CallLink key="p" phone={u.phone} />],
+                ["Mobile", u.phone && <CallLink key="p" phone={u.phone} />],
                 ["Email", u.email],
                 ["Joined", day(u.created)],
                 ["Orders to", d.areas.join(", ")]

@@ -214,7 +214,7 @@ export function RiderPage({ id }) {
             <h2>Details</h2>
             <Facts
               list={[
-                ["Mobile", <CallLink key="p" phone={r.phone} />],
+                ["Mobile", r.phone && <CallLink key="p" phone={r.phone} />],
                 ["Email", r.email],
                 ["Home", r.home],
                 [

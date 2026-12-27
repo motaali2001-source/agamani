@@ -197,7 +197,7 @@ export function ShopPage({ id }) {
             <Facts
               list={[
                 ["Owner", s.owner],
-                ["Mobile", <CallLink key="p" phone={s.phone} />],
+                ["Mobile", s.phone && <CallLink key="p" phone={s.phone} />],
                 ["Email", s.email],
                 ["Address", s.address],
                 ["FSSAI", s.fssai],

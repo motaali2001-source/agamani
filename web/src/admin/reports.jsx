@@ -5,7 +5,7 @@ import { api } from "../shared/api.js";
 import { useLoad } from "../shared/hooks.js";
 import { Bars, shortRupees } from "../shared/charts.jsx";
 import { useRouter } from "../shared/router.jsx";
-import { Bones, Button, Chip, Failed, Figures, Segmented } from "../shared/ui.jsx";
+import { Bones, Button, Failed, Figures, Segmented } from "../shared/ui.jsx";
 import { useAdmin } from "./store.jsx";
 import { useDownload } from "./parts.jsx";
 // How the business is doing, and files for the accountant.
@@ -27,19 +27,18 @@ export function ReportsPage() {
     file = useDownload();
   return (
     <>
-      <div className="wrap">
-        {[
+      <Segmented
+        label="How far back"
+        value={days}
+        onChange={setDays}
+        options={[
           [1, "Today"],
           [7, "7 days"],
           [14, "14 days"],
           [30, "30 days"],
           [90, "90 days"]
-        ].map(([n, t]) => (
-          <Chip key={n} on={days === n} onClick={() => setDays(n)}>
-            {t}
-          </Chip>
-        ))}
-      </div>
+        ]}
+      />
       {!d ? (
         error ? (
           <Failed error={error} retry={refresh} />
@@ -83,17 +82,21 @@ export function ReportsPage() {
           )}
           <Figures
             list={[
+              ["Left for you", inr(d.left), "", d.left < 0 ? "bad" : "good"],
               ["You earned", inr(d.income), "commission and fees"],
               ["Rider pay", inr(d.riderPay)],
-              ["Left for you", inr(d.left), "", d.left < 0 ? "bad" : "good"],
+              d.gst.food + d.gst.fees > 0 && ["GST collected", inr(d.gst.food + d.gst.fees)],
               ["Average order", inr(d.average)],
-              ["On time", d.onTime ? `${d.onTime}%` : "None yet"],
-              ["Order to door", d.minutes ? `${d.minutes} min` : "None yet"],
-              ["Paid online", `${d.online}%`],
-              ["Cancelled", d.cancelled, "", d.cancelled > d.orders * 0.1 ? "bad" : ""],
+              ["Paid online", `${d.online}%`]
+            ]}
+          />
+          <Figures
+            list={[
               ["Customers", d.people.all, d.people.back ? `${d.people.back} ordered again` : ""],
               ["New customers", d.newCustomers],
-              d.gst.food + d.gst.fees > 0 && ["GST collected", inr(d.gst.food + d.gst.fees)]
+              ["On time", d.onTime ? `${d.onTime}%` : "None yet"],
+              ["Order to door", d.minutes ? `${d.minutes} min` : "None yet"],
+              ["Cancelled", d.cancelled, "", d.cancelled > d.orders * 0.1 ? "bad" : ""]
             ]}
           />
           <div className="cols">

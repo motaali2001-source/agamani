@@ -560,6 +560,19 @@ small {
 .field ::placeholder {
   color: var(--ink-3);
 }
+.peek {
+  position: relative;
+  display: block;
+}
+.peek input {
+  padding-right: 52px;
+}
+.peek .icon-btn {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  color: var(--ink-2);
+}
 .rupee {
   position: relative;
 }
@@ -1286,6 +1299,38 @@ small {
 }
 .bars .bar.on {
   fill: var(--flame);
+}
+/* with an earlier week behind it: grey is then, red is now */
+.bars .was {
+  fill: #ced0d8;
+}
+.bars .at {
+  fill: var(--mist);
+  transition: x 0.18s var(--ease);
+}
+.bars.versus .bar {
+  fill: var(--flame);
+}
+.bars.versus .bar.on {
+  fill: var(--flame-deep);
+}
+.key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2);
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+.key i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--flame);
+}
+.key .was {
+  margin-left: 8px;
+  background: #ced0d8;
 }
 .down {
   color: var(--chilli);

@@ -509,3 +509,25 @@ test("addresses that belong to nothing say so", async () => {
   assert.equal(lost.status, 404);
   assert.match(await lost.text(), /That page isn't here/);
 });
+
+test("the owner stops every order from the first page, starts them again, and a setup step opens its settings", async () => {
+  const { page, shot, close } = await open("/admin"),
+    taking = page.getByRole("switch", { name: "Taking orders" });
+  await taking.click();
+  await page.getByRole("button", { name: "Stop orders" }).click();
+  await page.getByText("Orders are stopped").waitFor();
+  await closed(page);
+  await shot("stopped");
+  await taking.click();
+  await page.getByText("Open for orders").waitFor();
+  await page.goto(`${site.base}/admin/settings`);
+  await page
+    .locator(".go-live li", { hasText: "Support phone" })
+    .getByRole("button", { name: "Fill in" })
+    .click();
+  await page.getByLabel("Support phone").fill("9800000000");
+  await page.locator(".save-bar").getByRole("button", { name: "Save" }).click();
+  await page.locator(".go-live li", { hasText: "Support phone" }).waitFor({ state: "detached" });
+  await shot("one-step-done");
+  await close();
+});

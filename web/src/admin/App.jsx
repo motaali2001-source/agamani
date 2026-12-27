@@ -18,6 +18,7 @@ import {
   Users,
   WalletCards
 } from "lucide-react";
+import { DAYS, day, ist } from "../../../lib/core/util.js";
 import { api, isDemo } from "../shared/api.js";
 import { useAction } from "../shared/hooks.js";
 import { Router, match, useRouter } from "../shared/router.jsx";
@@ -32,9 +33,9 @@ import {
   Loader,
   Logo,
   Messages,
+  PasswordField,
   Segmented,
   Sheet,
-  Tag,
   cx
 } from "../shared/ui.jsx";
 import { AdminStore, useAdmin } from "./store.jsx";
@@ -106,6 +107,12 @@ const ONE = [
   ["/riders/:id", RiderPage, "/riders", "riders"],
   ["/customers/:id", CustomerPage, "/customers", "customers"]
 ];
+/** What a page is called: "Orders", or "Restaurant" for one of them. */
+const nameOf = path => {
+  const one = ONE.find(([p]) => match(p, path)),
+    page = GROUPS.flatMap(([, list]) => list).find(p => p[0] === (one?.[2] || path));
+  return one ? page[1].replace(/s$/, "") : page?.[1] || "";
+};
 /** Addresses from older versions, still in people's bookmarks and notifications. */
 const MOVED = { "/shops": "/restaurants", "/offers": "/grow", "/payouts": "/money", "/live": "/" };
 
@@ -149,9 +156,8 @@ function SignIn() {
             onChange={e => setEmail(e.target.value)}
           />
         )}
-        <Field
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="current-password"
           value={password}
           onChange={e => setPassword(e.target.value)}
@@ -169,7 +175,13 @@ function Screens() {
     { boot, error, live, may, openOrder } = useAdmin(),
     [more, setMore] = useState(false),
     [find, setFind] = useState(false),
-    path = MOVED[asked] || asked;
+    path = MOVED[asked] || asked,
+    name = nameOf(path),
+    waits = live?.alerts.length || 0;
+  // The browser's tab says which page this is and how much is waiting, also while another tab is in front.
+  useEffect(() => {
+    if (boot && name) document.title = `${waits ? `(${waits}) ` : ""}${name}, Agamani`;
+  }, [!!boot, name, waits]);
   // Notifications and search open an order over whatever page is showing.
   useEffect(() => {
     if (boot && query.open) {
@@ -264,8 +276,15 @@ function Screens() {
           ) : (
             <Logo size={38} />
           )}
-          <h1>{one ? at?.[1].replace(/s$/, "") : at?.[1] || "Not here"}</h1>
-          {boot.settings.preview && <Tag tone="wait">Preview</Tag>}
+          <h1>
+            {Page ? name : "Not here"}
+            {path === "/" && <small>{`${DAYS[ist(boot.now).dow]} ${day(boot.now)}`}</small>}
+          </h1>
+          {boot.settings.preview && (
+            <button type="button" className="tag wait" onClick={() => go("/settings")}>
+              Preview
+            </button>
+          )}
           <IconButton
             icon={Search}
             label="Find anything"

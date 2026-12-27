@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Download, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { count, inr, when } from "../../../lib/core/util.js";
 import { api } from "../shared/api.js";
 import { useAction, useLoad } from "../shared/hooks.js";
 import { useRouter } from "../shared/router.jsx";
 import { Bones, Button, Chip, Empty, Field, Lanes, Seek, Sheet, Switch, Tag } from "../shared/ui.jsx";
-import { PasswordSheet, PersonRow, Status, useDownload } from "./parts.jsx";
+import { PasswordSheet, PersonRow, SheetButton, Status, useDownload } from "./parts.jsx";
 // Every rider, with whoever is waiting for an answer first.
 
 const LANES = {
@@ -33,6 +33,7 @@ export function RidersPage() {
     <>
       <div className="tools">
         <Seek value={q} onChange={setQ} placeholder="Name, mobile or plate" />
+        <SheetButton file={file} what="riders" />
         <Button icon={Plus} onClick={() => setAdding(true)}>
           Add
         </Button>
@@ -45,7 +46,7 @@ export function RidersPage() {
           .map(([k, [name, f]]) => [k, name, all.filter(f).length])
           .filter(([k, , n]) => n || k === "all" || k === lane)}
       />
-      <section className="block">
+      <section className="block list">
         {!data ? (
           <Bones kind="line" count={5} />
         ) : rows.length ? (
@@ -74,11 +75,6 @@ export function RidersPage() {
           </Empty>
         )}
       </section>
-      {all.length > 0 && (
-        <Button kind="line" icon={Download} busy={file.busy} onClick={() => file.get("riders")}>
-          Download as a sheet
-        </Button>
-      )}
       <AddRider
         open={adding}
         onClose={() => setAdding(false)}

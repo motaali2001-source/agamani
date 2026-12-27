@@ -17,6 +17,8 @@ import {
   ChevronLeft,
   ChevronRight,
   CookingPot,
+  Eye,
+  EyeOff,
   MapPinHouse,
   Minus,
   Plus,
@@ -201,6 +203,31 @@ export function Field({ label, note, error, children, as = "input", className, .
   );
 }
 /** Prices are typed in rupees and kept in paise. */
+/** A password that can be looked at while it is typed or pasted. */
+export function PasswordField({ label, note, error, className, ...rest }) {
+  const [seen, setSeen] = useState(false);
+  return (
+    <Field label={label} note={note} error={error} className={className}>
+      {ids => (
+        <span className="peek">
+          <input
+            type={seen ? "text" : "password"}
+            autoCapitalize="none"
+            spellCheck={false}
+            {...ids}
+            {...rest}
+          />
+          <IconButton
+            icon={seen ? EyeOff : Eye}
+            size={20}
+            label={seen ? "Hide it" : "Show it"}
+            onClick={() => setSeen(!seen)}
+          />
+        </span>
+      )}
+    </Field>
+  );
+}
 export function RupeeField({ label, value, onChange, note, error, ...rest }) {
   const [text, set] = useState(value ? String(value / 100) : value === 0 ? "0" : ""),
     last = useRef(value);

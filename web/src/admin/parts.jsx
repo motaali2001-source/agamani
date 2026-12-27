@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Phone } from "lucide-react";
-import { clock, inr, when } from "../../../lib/core/util.js";
+import { CalendarDays, Download, Phone, TrendingDown, TrendingUp, X } from "lucide-react";
+import { clock, day, fromIstDate, inr, ist, when } from "../../../lib/core/util.js";
 import { petals } from "../../../lib/core/flow.js";
 import { saveFile } from "../shared/api.js";
 import { useAction, useNow } from "../shared/hooks.js";
@@ -70,13 +70,15 @@ export const CallLink = ({ phone, children }) =>
     </a>
   ) : null;
 
-/** One order in a list, with how far it is and who has it. about: whose name leads, when the page is about the other one. */
-export function OrderRow({ o, about = "shop" }) {
+/** One order in a list, with how far it is and who has it. about: whose name leads, when the page is about the other one.
+ *  dated: false when the day already stands above it. */
+export function OrderRow({ o, about = "shop", dated = true }) {
   const now = useNow(20000),
     { openOrder } = useAdmin(),
     live = ["placed", "preparing", "ready", "picked_up"].includes(o.status),
     age = Math.round((now - o.placed) / 60e3),
-    late = live && o.promise && now > o.promise;
+    late = live && o.promise && now > o.promise,
+    to = [about === "shop" && o.to.name, o.to.area?.split(",")[0]].filter(Boolean).join(", ");
   return (
     <button type="button" className="order-row" onClick={() => openOrder(o.id)}>
       <Progress step={petals(o)} />
@@ -84,8 +86,8 @@ export function OrderRow({ o, about = "shop" }) {
         <b>{about === "customer" ? o.to.name : o.rest.name}</b>
         <small>
           {o.code}
-          {o.sample && ", test"}, to {about === "shop" && `${o.to.name}, `}
-          {o.to.area?.split(",")[0]}
+          {o.sample && ", test"}
+          {to && `, to ${to}`}
         </small>
       </span>
       <span className="mid">
@@ -94,7 +96,9 @@ export function OrderRow({ o, about = "shop" }) {
       </span>
       <span className={cx("end", late && "late")}>
         <b>{inr(o.total)}</b>
-        <small>{live ? `${age} min${late ? ", late" : ""}` : when(o.placed, now)}</small>
+        <small>
+          {live ? `${age} min${late ? ", late" : ""}` : dated ? when(o.placed, now) : clock(o.placed)}
+        </small>
       </span>
     </button>
   );
@@ -119,6 +123,52 @@ export function useDownload() {
     job = useAction(path => saveFile(path).catch(say.fail));
   return { busy: job.busy, get: (what, days = 31) => job.run(`/admin/export/${what}?days=${days}`) };
 }
+/** Saves the whole list as a sheet. On a phone there is only room for the arrow. */
+export const SheetButton = ({ file, what, days, size }) => (
+  <Button
+    kind="line"
+    size={size}
+    className="to-sheet"
+    icon={Download}
+    busy={file.busy}
+    aria-label="Download as a sheet"
+    title="Download as a sheet"
+    onClick={() => file.get(what, days)}
+  >
+    Download
+  </Button>
+);
+/** Chooses one day. It looks like the chips beside it and opens the phone's own calendar. */
+export const DayChip = ({ value, onChange, label }) => (
+  <span className={cx("chip day-chip", value && "on")}>
+    <CalendarDays size={16} aria-hidden />
+    <span aria-hidden>{value ? day(fromIstDate(value)) : "Any day"}</span>
+    <input
+      type="date"
+      value={value}
+      max={ist(Date.now()).date}
+      aria-label={label}
+      onChange={e => onChange(e.target.value)}
+      onClick={e => {
+        try {
+          e.currentTarget.showPicker();
+        } catch {} // older browsers open it by themselves
+      }}
+    />
+    {value && (
+      <button type="button" aria-label="Any day" onClick={() => onChange("")}>
+        <X size={15} aria-hidden />
+      </button>
+    )}
+  </span>
+);
+/** An earlier number beside today's, with an arrow for which way it went. */
+export const Trend = ({ now, then, children }) => (
+  <span className={cx("trend", now > then ? "up" : now < then && "fell")}>
+    {now > then ? <TrendingUp size={16} aria-hidden /> : now < then && <TrendingDown size={16} aria-hidden />}
+    {children}
+  </span>
+);
 /** A new password, shown once. Nobody, not even the owner, can look it up again. value: { name, phone, password, kind } */
 export const PasswordSheet = ({ value: v, onClose }) => (
   <Sheet

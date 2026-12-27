@@ -29,7 +29,7 @@ export function ChecksPage() {
           may("shops") && ["shops", "Restaurants", wait.length]
         ].filter(Boolean)}
       />
-      <section className="block">
+      <section className="block list">
         {tab === "riders" ? (
           !riders.data ? (
             <Bones kind="line" count={4} />
