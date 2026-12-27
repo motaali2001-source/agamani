@@ -97,6 +97,53 @@ test("a customer finds food, orders it, follows it home and rates it", async () 
   await close();
 });
 
+test("the first visit opens on a welcome: swipe, sign in or skip, and logging out comes back to it", async () => {
+  const { page, shot, fits, close } = await open("/", { fresh: true, name: "welcome" }),
+    welcome = page.locator(".welcome"),
+    banners = page.locator(".w-slide:not([aria-hidden])");
+  await welcome.waitFor();
+  assert.equal(await page.locator(".tabs").count(), 0, "nothing else is on the screen");
+  await shot("first");
+  await fits();
+  const seen = new Set();
+  for (let i = 0; i < 5; i++) {
+    await page.waitForFunction(() => document.querySelectorAll(".w-slide:not([aria-hidden])").length === 1);
+    seen.add(await banners.locator("h2").innerText());
+    await page.locator(".w-rail").evaluate((el, i) => el.scrollTo({ left: (i + 1) * el.clientWidth }), i);
+    await page.waitForTimeout(500);
+  }
+  assert.ok(seen.size >= 4, `different banners: ${[...seen]}`);
+  assert.ok([...seen].includes("Pay by UPI, card or cash."), "the ways to pay that are switched on here");
+  // By email and back to a number, without losing the way.
+  await page.getByRole("button", { name: "Continue with email" }).click();
+  await page.getByLabel("Email address").waitFor();
+  await page.getByRole("button", { name: "Continue with mobile number" }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click(); // nothing typed yet: the cursor goes to the box
+  assert.equal(await page.evaluate(() => document.activeElement.type), "tel");
+  await page.getByLabel("Mobile number").fill("98300 12345");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.locator(".code input").fill(digits(await page.locator(".w-panel .strip b").innerText()));
+  await page.getByLabel("Your name").fill("Rina Sen");
+  await shot("name");
+  await page.getByRole("button", { name: "Start ordering" }).click();
+  await page.getByRole("heading", { name: /delivering to you/i }).waitFor();
+  assert.equal(await page.locator(".tabs .tab").count(), 4, "everything is there after signing in");
+  await page.reload();
+  await page.getByRole("heading", { name: /delivering to you/i }).waitFor(); // and stays there
+  await page.goto(`${site.base}/account`);
+  await page.getByText("Log out", { exact: true }).first().click();
+  await page.locator(".sheet-foot .btn-main").click();
+  await welcome.waitFor();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await page.getByRole("heading", { name: /delivering to you/i }).waitFor();
+  await page.reload();
+  await page.getByRole("heading", { name: /delivering to you/i }).waitFor(); // Skip is remembered
+  await close();
+  const shared = await open("/r/handi-mahal", { fresh: true, name: "shared-link" });
+  await shared.page.locator(".dish").first().waitFor(); // a link from a friend opens the menu, not the welcome
+  await shared.close();
+});
+
 test("the home list turns to one food, to a price, and back", async () => {
   const { page, shot, close } = await open("/");
   await page.locator(".food", { hasText: "Pizza" }).click();

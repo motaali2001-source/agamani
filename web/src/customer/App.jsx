@@ -4,7 +4,7 @@ import { isDemo } from "../shared/api.js";
 import { endSplash, topColour } from "../shared/device.js";
 import { useOnline } from "../shared/hooks.js";
 import { Link, Router, match, useRouter } from "../shared/router.jsx";
-import { Button, Empty, Failed, Guard, Loader, Messages, cx } from "../shared/ui.jsx";
+import { Button, Empty, Failed, Guard, Loader, Messages, cx, useSay } from "../shared/ui.jsx";
 import { AccountPage } from "./account.jsx";
 import { CartBar, CartPage } from "./cart.jsx";
 import { CollectionPage } from "./collection.jsx";
@@ -23,6 +23,7 @@ import { Store, useStore } from "./store.jsx";
 import { TrackPage } from "./track.jsx";
 import { UnderPage } from "./under.jsx";
 import { UpdatesPage } from "./updates.jsx";
+import { Welcome } from "./welcome.jsx";
 
 const Dock = lazy(() => import("../demo/Dock.jsx"));
 const PAGES = [
@@ -48,11 +49,19 @@ const PAGES = [
 
 /** Screens that begin with solid red. */
 const RED_TOP = /^\/(|search|under|account|plus|c\/.*)$/;
+/** What to say when somebody comes back from Google without being signed in. */
+const NO_LUCK = {
+  failed: "Google couldn't sign you in. Try again, or use another way.",
+  off: "Google sign-in isn't switched on yet. Please use another way.",
+  hold: "This account is on hold. Please contact support."
+};
 
 function Screens() {
   const { path, go, query } = useRouter(),
-    { boot, error, refresh } = useStore(),
-    online = useOnline();
+    { boot, error, refresh, user, met, setMet } = useStore(),
+    say = useSay(),
+    online = useOnline(),
+    welcome = !!boot && path === "/" && !met && !user?.name; // shared links still open straight away
   useEffect(() => {
     if (query.ref) {
       try {
@@ -60,6 +69,11 @@ function Screens() {
       } catch {}
     }
   }, [query.ref]);
+  useEffect(() => {
+    if (!query.signin) return;
+    if (NO_LUCK[query.signin]) say.fail(new Error(NO_LUCK[query.signin]));
+    go(path, { replace: true });
+  }, [query.signin]);
   const ready = !!(boot || error);
   useEffect(() => {
     if (ready) endSplash();
@@ -88,18 +102,24 @@ function Screens() {
           You're offline. Showing what was loaded before.
         </p>
       )}
-      {page || (
-        <main className="page">
-          <Empty title="That page isn't here" text="The link may be old.">
-            <Button onClick={() => go("/")}>Go to the start</Button>
-          </Empty>
-        </main>
+      {welcome ? (
+        <Welcome onSkip={() => setMet(true)} />
+      ) : (
+        <>
+          {page || (
+            <main className="page">
+              <Empty title="That page isn't here" text="The link may be old.">
+                <Button onClick={() => go("/")}>Go to the start</Button>
+              </Empty>
+            </main>
+          )}
+          <LiveBar />
+          <CartBar />
+          <Tabs />
+          <PlacesSheet />
+          <SignInSheet />
+        </>
       )}
-      <LiveBar />
-      <CartBar />
-      <Tabs />
-      <PlacesSheet />
-      <SignInSheet />
     </>
   );
 }
@@ -115,6 +135,7 @@ function Tabs() {
     shown = TABS.some(([to]) => to === path);
   useEffect(() => {
     document.documentElement.classList.toggle("with-tabs", shown);
+    return () => document.documentElement.classList.remove("with-tabs");
   }, [shown]);
   if (!shown) return null;
   return (

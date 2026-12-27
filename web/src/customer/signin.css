@@ -11,3 +11,44 @@
   color: var(--ink);
   margin-top: 6px;
 }
+/* the number, with India's code in front */
+.dial {
+  position: relative;
+  display: block;
+}
+.dial b {
+  position: absolute;
+  left: 14px;
+  top: 0;
+  display: grid;
+  align-items: center;
+  height: 50px;
+  padding-right: 10px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.field .dial input {
+  padding-left: 58px;
+}
+.sign-ways {
+  display: grid;
+  gap: 9px;
+}
+.sign-ways > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-3);
+  font-size: 14px;
+  line-height: 1;
+}
+.sign-ways > span::before,
+.sign-ways > span::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.sign-ways .btn {
+  min-height: 48px;
+  font-size: 16px;
+}

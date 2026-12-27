@@ -1,44 +1,50 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Mail, Smartphone } from "lucide-react";
 import { api } from "../shared/api.js";
 import { useAction, useNow } from "../shared/hooks.js";
-import { Button, CodeInput, Field, Sheet, Brand } from "../shared/ui.jsx";
+import { Brand, Button, CodeInput, Field, Sheet } from "../shared/ui.jsx";
 import { useStore } from "./store.jsx";
 import "./signin.css";
-// Sign in with a one-time code, or with just an email while codes are switched off. New people add their name
-// (and number, if they came by email) once.
+// Sign in with a mobile number or an email and a one-time code, with just an email while codes are switched off, or with
+// Google. New people add their name (and number, if they came by email) once. The welcome screen and the panel that opens
+// at the cart share the same form.
 
-export function SignInSheet() {
-  const { asking, endSignIn, boot, refresh } = useStore(),
+const invite = () => {
+  try {
+    return sessionStorage.getItem("ag-ref") || "";
+  } catch {
+    return "";
+  }
+};
+
+/** onDone runs once someone is signed in and has a name. */
+export function SignInForm({ onDone, hello = "Log in or sign up", text = "", top }) {
+  const { boot, refresh } = useStore(),
     ways = boot?.signIn || {},
-    [step, setStep] = useState("to"),
+    unnamed = boot?.user && !boot.user.name,
+    [step, setStep] = useState(unnamed ? "name" : "to"),
+    [by, setBy] = useState(ways.sms ? "phone" : "email"),
     [to, setTo] = useState(""),
     [sent, setSent] = useState(null),
     [code, setCode] = useState(""),
-    [me, setMe] = useState({ name: "", phone: "" }),
+    [me, setMe] = useState({ name: boot?.user?.hint || "", phone: "" }),
     [again, setAgain] = useState(0),
-    now = useNow();
-  const open = asking.sign,
-    byPhone = ways.sms,
+    now = useNow(),
+    box = useRef(null);
+  const byPhone = by === "phone",
     direct = !byPhone && ways.direct;
   useEffect(() => {
-    if (open) {
-      setStep(boot?.user && !boot.user.name ? "name" : "to");
-      setCode("");
-      send.clear();
-      check.clear();
-      enter.clear();
-    }
-  }, [open]);
+    if (step !== "to") box.current?.querySelector("[data-autofocus]")?.focus();
+  }, [step]);
   /** Both ways in end the same: new people say who they are, everyone else goes back to ordering. */
   const signedIn = async r => {
     const b = await refresh();
     if (r.isNew || !b?.user?.name) setStep("name");
-    else endSignIn(true);
+    else onDone?.();
   };
   const enter = useAction(async () =>
-    signedIn(await api.post("/auth/email", { kind: "user", to, ref: sessionStorage.getItem("ag-ref") || "" }))
+    signedIn(await api.post("/auth/email", { kind: "user", to, ref: invite() }))
   );
-  const first = direct ? enter : null;
   const send = useAction(async () => {
     const r = await api.post("/auth/code", { kind: "user", to });
     setSent(r);
@@ -47,59 +53,69 @@ export function SignInSheet() {
     setStep("code");
   });
   const check = useAction(async value => {
-    const ref = sessionStorage.getItem("ag-ref") || "",
-      r = await api.post("/auth/check", { kind: "user", to, code: value, ref }).catch(e => {
-        setCode("");
-        throw e;
-      });
+    const r = await api.post("/auth/check", { kind: "user", to, code: value, ref: invite() }).catch(e => {
+      setCode("");
+      throw e;
+    });
     await signedIn(r);
   });
   const save = useAction(async () => {
     await api.post("/me", { name: me.name, ...(me.phone ? { phone: me.phone } : {}) });
     await refresh();
-    endSignIn(true);
+    onDone?.();
   });
-  const needPhone = boot?.user && !boot.user.phone,
+  const first = direct ? enter : send,
+    needPhone = boot?.user && !boot.user.phone,
     wait = Math.ceil((again - now) / 1000);
+  const short = byPhone ? to.replace(/\D/g, "").length < 10 : to.trim().length < 6;
+  const change = way => {
+    setBy(way);
+    setTo("");
+    send.clear();
+    enter.clear();
+  };
   return (
-    <Sheet open={open} onClose={() => endSignIn(false)} className="sign">
+    <div className="sign-form" ref={box}>
       <div className="sign-top">
-        <Brand height={42} />
-        <h2>
-          {step === "to"
-            ? "Welcome to Agamani"
-            : step === "code"
-              ? "Enter the code"
-              : "What should we call you?"}
-        </h2>
-        <p className="muted">
-          {step === "to"
-            ? "Sign in to order and follow your food."
-            : step === "code"
-              ? `Sent to ${sent?.to}`
-              : "Your delivery partner will ask for you by this name."}
-        </p>
+        {top}
+        <h2>{step === "to" ? hello : step === "code" ? "Enter the code" : "What should we call you?"}</h2>
+        {(step !== "to" || text) && (
+          <p className="muted">
+            {step === "to"
+              ? text
+              : step === "code"
+                ? `Sent to ${sent?.to}`
+                : "Your delivery partner will ask for you by this name."}
+          </p>
+        )}
       </div>
       {step === "to" && (
         <form
           className="form"
           onSubmit={e => {
             e.preventDefault();
-            (first || send).run();
+            if (short) box.current.querySelector("input").focus();
+            else first.run();
           }}
         >
           {byPhone ? (
-            <Field
-              data-autofocus
-              label="Mobile number"
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel-national"
-              value={to}
-              onChange={e => setTo(e.target.value)}
-              placeholder="98300 00000"
-              error={send.error?.message}
-            />
+            <Field label="Mobile number" error={first.error?.message}>
+              {p => (
+                <span className="dial">
+                  <b aria-hidden>+91</b>
+                  <input
+                    {...p}
+                    data-autofocus
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    value={to}
+                    onChange={e => setTo(e.target.value)}
+                    placeholder="98300 00000"
+                  />
+                </span>
+              )}
+            </Field>
           ) : (
             <Field
               data-autofocus
@@ -109,18 +125,41 @@ export function SignInSheet() {
               value={to}
               onChange={e => setTo(e.target.value)}
               placeholder="you@example.com"
-              error={(first || send).error?.message}
+              error={first.error?.message}
             />
           )}
-          <Button type="submit" wide busy={(first || send).busy} disabled={to.trim().length < 6}>
-            {direct ? "Continue" : "Send me a code"}
+          <Button type="submit" wide busy={first.busy}>
+            Continue
           </Button>
-          {!ways.sms && !ways.email && <p className="error">Sign-in isn't set up on this site yet.</p>}
+          {(ways.google || (byPhone ? ways.email : ways.sms)) && (
+            <div className="sign-ways">
+              <span>or</span>
+              {ways.google && (
+                <a
+                  className="btn btn-line"
+                  href={`/api/auth/google?${new URLSearchParams({ to: location.pathname, ref: invite() })}`}
+                >
+                  Continue with Google
+                </a>
+              )}
+              {byPhone && ways.email && (
+                <Button kind="line" icon={Mail} onClick={() => change("email")}>
+                  Continue with email
+                </Button>
+              )}
+              {!byPhone && ways.sms && (
+                <Button kind="line" icon={Smartphone} onClick={() => change("phone")}>
+                  Continue with mobile number
+                </Button>
+              )}
+            </div>
+          )}
+          {!ways.sms && !ways.email && !ways.google && (
+            <p className="error">Sign-in isn't set up on this site yet.</p>
+          )}
           <p className="fine">
             By continuing you accept the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.
-            {ways.give && sessionStorage.getItem("ag-ref")
-              ? ` A friend invited you: ${ways.give} credit is waiting.`
-              : ""}
+            {ways.give && invite() ? ` A friend invited you: ${ways.give} credit is waiting.` : ""}
           </p>
         </form>
       )}
@@ -198,6 +237,21 @@ export function SignInSheet() {
           </Button>
         </form>
       )}
+    </div>
+  );
+}
+
+/** The same form in a panel, for guests who get as far as the cart. */
+export function SignInSheet() {
+  const { asking, endSignIn } = useStore();
+  return (
+    <Sheet open={asking.sign} onClose={() => endSignIn(false)} className="sign">
+      <SignInForm
+        onDone={() => endSignIn(true)}
+        top={<Brand height={42} />}
+        hello="Welcome to Agamani"
+        text="Sign in to order and follow your food."
+      />
     </Sheet>
   );
 }

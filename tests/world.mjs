@@ -134,7 +134,7 @@ export async function world({ db = null, now = NOON, preview = true } = {}) {
         });
         for (const k of r.cookies) k.value ? (jar[k.name] = k.value) : delete jar[k.name];
         await runAfter(r.after);
-        return { ...(r.body || {}), status: r.status, file: r.file };
+        return { ...(r.body || {}), status: r.status, file: r.file, go: r.go };
       };
     const me = { jar, get: call("GET"), post: call("POST"), del: call("DELETE") };
     /** Fails the test with the server's own words when a call that should work doesn't. */

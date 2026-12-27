@@ -32,6 +32,15 @@ const signIn = async (page, { phone, password }) => {
   await page.locator('.sheet button[type="submit"]').click();
 };
 
+test("the welcome screen promises only what this site has switched on", async () => {
+  const { page, close } = await openApp(browser, site.base, "/", { name: "live-welcome", fresh: true });
+  await page.locator(".welcome").waitFor();
+  const titles = await page.locator(".w-slide h2").allInnerTexts();
+  assert.ok(titles.includes("Pay cash at your door."), "there are no Razorpay keys here");
+  assert.equal(await page.getByText("Continue with Google").count(), 0, "and none for Google");
+  await close();
+});
+
 test("a real kitchen, a real rider and a first order on the live server", async () => {
   // The owner signs in, adds a kitchen and a rider, and passes on their passwords.
   const owner = await open("/admin", "owner");

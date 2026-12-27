@@ -10,12 +10,13 @@ export const launch = () =>
     args: ["--no-sandbox"]
   });
 
-/** Opens one app in a fresh browser. Streets and routes come from other sites, so they are left out. */
+/** Opens one app in a fresh browser. Streets and routes come from other sites, so they are left out.
+ *  Most tests start past the welcome screen, as if Skip had been pressed; `fresh` starts on it. */
 export async function openApp(
   browser,
   base,
   path,
-  { size = PHONE, name = path.split("/")[1] || "customer", at } = {}
+  { size = PHONE, name = path.split("/")[1] || "customer", at, fresh = false } = {}
 ) {
   const small = size.width < 700,
     context = await browser.newContext({
@@ -40,6 +41,12 @@ export async function openApp(
     url => !url.href.startsWith(base),
     route => route.abort()
   );
+  if (!fresh)
+    await context.addInitScript(() => {
+      try {
+        localStorage.getItem("ag-met") ?? localStorage.setItem("ag-met", "true");
+      } catch {} // a page without storage of its own
+    });
   if (at) await context.clock.setSystemTime(at); // the phone's clock starts there and then runs as usual
   await page.goto(base + path);
   // A panel that has just closed takes a step back in the browser's history, which would cancel a visit begun in that moment.

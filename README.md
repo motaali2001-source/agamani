@@ -21,7 +21,13 @@ Each one installs on a phone from the browser menu ("Add to Home screen") with i
 
 1. **Connect a database.** Vercel → your project → Storage → create a Postgres database (Neon) and connect it. This adds `DATABASE_URL`.
 2. **Set `ADMIN_PASSWORD`** in Vercel → Settings → Environment Variables. Choose a long one; it opens `/admin`.
-3. **Sign-in codes, when you're ready.** Until then customers sign in with just their email address, so anyone who types an address can open that account. Add `SMTP_USER` and `SMTP_PASS` for email, or an SMS key (see `.env.example`), then switch on **Customers confirm their email with a code** in Settings → Signing in. Restaurants and riders always use their number and password.
+3. **Ways to sign in, when you're ready.** Until then customers sign in with just their email address, so anyone who types an address can open that account. Each of these adds a button to the welcome screen by itself:
+   - _Mobile number with a code:_ add a 2Factor or MSG91 key (see `.env.example`).
+   - _Google:_ in Google Cloud Console → Google Auth Platform, create a **Web application** client. Under **Authorized redirect URIs** add `https://your-site/api/auth/google/back`, once for every address the site opens on. Put its ID and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+   - _Email with a code:_ add `SMTP_USER` and `SMTP_PASS`, then switch on **Customers confirm their email with a code** in Settings → Signing in.
+
+   Restaurants and riders always use their number and password.
+
 4. **Redeploy**, then open `/admin`. The **Settings** page lists what is still missing.
 5. **Fill in your business details**: legal name, address, support phone and your own FSSAI licence. They are printed on bills and policies.
 6. **Add or approve real restaurants and riders.** Every restaurant needs a 14-digit FSSAI number.

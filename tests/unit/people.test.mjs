@@ -259,6 +259,108 @@ test("paying twice for one order sends the second payment back", async () => {
   assert.equal(w.rzp.refunds[0].reason, "Paid twice");
   assert.equal((await ravi.see(first.id)).status, "placed");
 });
+test("Google sign-in ties the answer to the browser that asked, and only ever lands on our own screens", async () => {
+  const { w } = await market(),
+    asked = [];
+  let who = { email: "mina@example.com", name: "Mina" };
+  const me = w.client();
+  assert.equal((await me.get("/auth/google?to=/cart")).go, "/cart?signin=off", "no keys, no trip to Google");
+  assert.equal((await me.ok("get", "/boot")).signIn.google, false);
+  w.io.google = {
+    ready: true,
+    page: q => (asked.push(q), `https://accounts.google.com/?state=${q.state}`),
+    who: async q => {
+      if (q.code !== "good" || q.nonce !== asked.at(-1).nonce) throw new Error("no");
+      return who;
+    }
+  };
+  assert.equal((await me.ok("get", "/boot")).signIn.google, true);
+  const start = async (to = "/cart") => {
+    await me.get(`/auth/google?to=${encodeURIComponent(to)}`);
+    return asked.at(-1).state;
+  };
+  const back = (state, code = "good") => me.get(`/auth/google/back?state=${state}&code=${code}`);
+
+  // Someone else's answer, a code Google doesn't know, and pressing Cancel: nobody gets in.
+  await start();
+  assert.equal((await back("somebody-elses-state")).go, "/cart?signin=failed");
+  assert.equal((await back(await start(), "bad")).go, "/cart?signin=failed");
+  await start();
+  assert.equal((await me.get("/auth/google/back?error=access_denied")).go, "/cart?signin=stopped");
+  who = { email: "", name: "Mina" }; // Google hasn't confirmed the address
+  assert.equal((await back(await start())).go, "/cart?signin=failed");
+  assert.equal((await me.ok("get", "/boot")).user, null);
+
+  who = { email: "Mina@example.com", name: "Mina" };
+  const state = await start();
+  assert.equal((await back(state)).go, "/cart");
+  const { user } = await me.ok("get", "/boot");
+  assert.deepEqual(
+    [user.email, user.name, user.hint],
+    ["mina@example.com", "", "Mina"],
+    "the name is only suggested"
+  );
+  await me.ok("post", "/me", { name: "Mina Roy", phone: "9830044444" });
+  assert.equal((await back(state)).go, "/?signin=failed", "an answer works once");
+
+  // The same person by email is the same account, and an address outside the site is never followed.
+  const other = w.client();
+  await other.ok("post", "/auth/email", { kind: "user", to: "mina@example.com" });
+  assert.equal((await other.ok("get", "/boot")).user.name, "Mina Roy");
+  for (const to of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)"])
+    assert.equal((await back(await start(to))).go, "/", to);
+});
+
+test("Google's answer has to be for this site, for this visit, and still fresh", async () => {
+  const http = await import("node:http"),
+    { google } = await import("../../lib/node/google.js");
+  let claims = {},
+    status = 200,
+    sent = "";
+  const server = http.createServer(async (req, res) => {
+    sent = "";
+    for await (const part of req) sent += part;
+    const token = ["x", Buffer.from(JSON.stringify(claims)).toString("base64url"), "x"].join(".");
+    res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify({ id_token: token }));
+  });
+  await new Promise(done => server.listen(0, "127.0.0.1", done));
+  const g = google({
+    GOOGLE_CLIENT_ID: "us",
+    GOOGLE_CLIENT_SECRET: "s3cret",
+    GOOGLE_TOKEN_URL: `http://127.0.0.1:${server.address().port}`
+  });
+  const good = {
+      iss: "https://accounts.google.com",
+      aud: "us",
+      nonce: "n1",
+      exp: Date.now() / 1000 + 600,
+      email: "a@b.co",
+      email_verified: true,
+      given_name: "Asha"
+    },
+    ask = () => g.who({ code: "c", back: "https://x/api/auth/google/back", nonce: "n1" });
+  try {
+    claims = good;
+    assert.deepEqual(await ask(), { email: "a@b.co", name: "Asha" });
+    assert.equal(new URLSearchParams(sent).get("client_secret"), "s3cret");
+    assert.ok(
+      !g.page({ back: "https://x", state: "s", nonce: "n" }).includes("s3cret"),
+      "the secret stays here"
+    );
+    claims = { ...good, email_verified: false };
+    assert.equal((await ask()).email, "", "an address Google hasn't confirmed doesn't count");
+    for (const bad of [{ aud: "them" }, { iss: "https://evil.example" }, { nonce: "n2" }, { exp: 1 }]) {
+      claims = { ...good, ...bad };
+      await assert.rejects(ask(), /wasn't meant/, JSON.stringify(bad));
+    }
+    status = 400;
+    await assert.rejects(ask(), /answered 400/);
+    assert.equal(google({ GOOGLE_CLIENT_ID: "us" }).ready, false, "both keys, or nothing");
+  } finally {
+    server.close();
+  }
+});
+
 test("while sign-in codes are off, an email alone signs a customer in", async () => {
   const { w, admin } = await market(),
     me = w.client();

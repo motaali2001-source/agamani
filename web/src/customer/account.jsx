@@ -54,7 +54,8 @@ const Group = ({ title, children }) => (
 );
 
 export function AccountPage() {
-  const { boot, user, needUser, refresh, settings, openPlaces, veg, setVeg, host, setHost } = useStore(),
+  const { boot, user, needUser, refresh, settings, openPlaces, veg, setVeg, host, setHost, setMet } =
+      useStore(),
     { go } = useRouter(),
     say = useSay(),
     [edit, setEdit] = useState(false),
@@ -65,6 +66,7 @@ export function AccountPage() {
     await api.post("/auth/out", { kind: "user", push: await pushEndpoint() }).catch(() => {});
     localStorage.removeItem("ag-push");
     localStorage.removeItem("ag-spot");
+    setMet(false); // back to the welcome screen
     await refresh();
     go("/");
   };
@@ -79,6 +81,7 @@ export function AccountPage() {
     try {
       await api.del("/me");
       localStorage.clear();
+      setMet(false);
       say.toast("Your account is deleted");
       await refresh();
       go("/");

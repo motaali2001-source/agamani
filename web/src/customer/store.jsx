@@ -56,7 +56,8 @@ export function Store({ children }) {
   const [spot, setSpot] = useStored("ag-spot", null),
     [cart, setCart] = useStored("ag-cart", EMPTY),
     [veg, setVeg] = useStored("ag-veg", false),
-    [host, setHost] = useStored("ag-host", false); // prices are hidden while guests choose
+    [host, setHost] = useStored("ag-host", false), // prices are hidden while guests choose
+    [met, setMet] = useStored("ag-met", false); // they pressed Skip on the welcome screen
   const [ask, setAsk] = useState({ place: false, sign: false }),
     waiting = useRef(null);
 
@@ -197,6 +198,8 @@ export function Store({ children }) {
     setVeg,
     host,
     setHost,
+    met,
+    setMet,
     toggleFav,
     favs: boot?.favs || [],
     needUser,
