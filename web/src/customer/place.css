@@ -148,11 +148,17 @@
 }
 .menu-bar {
   position: sticky;
-  top: 0;
+  top: var(--safe-t);
   z-index: 14;
-  padding: calc(10px + var(--safe-t)) var(--gutter) 0;
+  padding: 10px var(--gutter) 0;
   background: var(--paper);
   box-shadow: 0 1px 0 var(--line);
+}
+.menu-bar.stuck::before {
+  content: ""; /* covers the strip behind the phone's own bar */
+  position: absolute;
+  inset: calc(var(--safe-t) * -1) 0 100%;
+  background: var(--paper);
 }
 .menu-tools {
   display: flex;

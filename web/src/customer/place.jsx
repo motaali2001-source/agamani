@@ -22,7 +22,7 @@ import { tallPhoto } from "../../../lib/core/photos.js";
 import { DAYS, clockMin, count, day, inr, ist, kmText, roundCount } from "../../../lib/core/util.js";
 import { api, query } from "../shared/api.js";
 import { useLoad } from "../shared/hooks.js";
-import { share } from "../shared/device.js";
+import { safeTop, share } from "../shared/device.js";
 import { useRouter } from "../shared/router.jsx";
 import {
   Bones,
@@ -324,7 +324,11 @@ function useArrival(data, dish) {
 const BAR = 112; // the height of the bar that stays at the top
 const toSection = i => {
   const el = document.getElementById(`m${i}`);
-  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - BAR, behavior: "smooth" });
+  if (el)
+    window.scrollTo({
+      top: el.getBoundingClientRect().top + window.scrollY - BAR - safeTop(),
+      behavior: "smooth"
+    });
 };
 
 /** Search and quick filters. Once the photo has scrolled away it sticks to the top with its own back button. */
@@ -332,7 +336,11 @@ function MenuBar({ name, veg, has, q, onSearch, show, onShow, onBack }) {
   const [stuck, setStuck] = useState(false),
     edge = useRef(null);
   useEffect(() => {
-    const o = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 0));
+    const top = safeTop(),
+      o = new IntersectionObserver(
+        ([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < top + 1),
+        { rootMargin: `${-Math.ceil(top)}px 0px 0px` }
+      );
     o.observe(edge.current);
     return () => o.disconnect();
   }, []);

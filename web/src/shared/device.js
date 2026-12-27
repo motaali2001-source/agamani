@@ -24,6 +24,9 @@ export function locate({ precise = true, timeout = 12000 } = {}) {
   });
 }
 
+/** How much of the top the phone keeps for itself, for example beside the camera when the app was opened from the home screen. */
+export const safeTop = () =>
+  parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-t")) || 0;
 /** The colour of the phone's own bar over the app. */
 export const topColour = colour => (document.querySelector('meta[name="theme-color"]').content = colour);
 /** Takes the opening screen away once there is something to look at behind it. */

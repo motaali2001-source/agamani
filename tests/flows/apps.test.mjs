@@ -398,6 +398,27 @@ test("a team member signs in and sees only their part of the panel", async () =>
   await close();
 });
 
+test("the bars at the top leave no gap on a phone with a camera in its screen", async () => {
+  const { page } = await open("/"),
+    room = () => page.addStyleTag({ content: ":root { --safe-t: 47px !important }" }),
+    edge = (at, side) =>
+      page.locator(at).evaluate((el, s) => Math.round(el.getBoundingClientRect()[s]), side);
+  await page.locator(".place-card").first().waitFor();
+  await room();
+  assert.ok(Math.abs((await edge(".top-seek", "top")) - (await edge(".top", "bottom"))) < 3);
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await page.waitForTimeout(200);
+  assert.equal(await edge(".top-seek", "top"), 47); // it stops under the phone's own bar
+  await page.goto(`${site.base}/r/handi-mahal`);
+  await page.locator(".dish").first().waitFor();
+  await room();
+  assert.ok((await edge(".menu-tools", "top")) - (await edge(".menu-edge", "bottom")) < 14);
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  await page.waitForTimeout(200);
+  assert.equal(await edge(".menu-bar", "top"), 47);
+  await page.context().close();
+});
+
 test("every page fits every screen, from a small phone to a desk", async () => {
   const pages = [
     "/",

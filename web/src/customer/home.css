@@ -77,15 +77,24 @@
   font-size: 19px;
   font-weight: 800;
 }
+/* The strip behind the phone's own bar stays red, so the search row needs no room for it until it gets there. */
+main.home::before {
+  content: "";
+  position: fixed;
+  z-index: 17;
+  inset: 0 0 auto;
+  height: var(--safe-t);
+  background: var(--flame);
+}
 .top-seek {
   position: sticky;
-  top: 0;
+  top: var(--safe-t);
   z-index: 16;
   display: flex;
   align-items: center;
   gap: 14px;
-  height: var(--row);
-  padding: var(--safe-t) max(var(--gutter), calc(50vw - var(--wide) / 2 + var(--gutter))) 2px;
+  height: calc(var(--row) - var(--safe-t));
+  padding: 0 max(var(--gutter), calc(50vw - var(--wide) / 2 + var(--gutter))) 2px;
   border-radius: 0 0 26px 26px;
 }
 .top-seek .icon-btn {
