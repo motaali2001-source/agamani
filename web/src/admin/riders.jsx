@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, Plus } from "lucide-react";
-import { inr, when } from "../../../lib/core/util.js";
+import { count, inr, when } from "../../../lib/core/util.js";
 import { api } from "../shared/api.js";
 import { useAction, useLoad } from "../shared/hooks.js";
 import { useRouter } from "../shared/router.jsx";
@@ -55,7 +55,7 @@ export function RidersPage() {
               name={r.name}
               photo={r.photo}
               on={r.online}
-              text={[r.vehicle, `${r.trips} trips`, r.cash > 0 && `holding ${inr(r.cash)}`]
+              text={[r.vehicle, count(r.trips, "trip"), r.cash > 0 && `holding ${inr(r.cash)}`]
                 .filter(Boolean)
                 .join(", ")}
               end={r.papers > 0 ? <Tag tone="wait">{r.papers} to check</Tag> : <Status is={r.status} />}

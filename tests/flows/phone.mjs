@@ -42,6 +42,12 @@ export async function openApp(
   );
   if (at) await context.clock.setSystemTime(at); // the phone's clock starts there and then runs as usual
   await page.goto(base + path);
+  // A panel that has just closed takes a step back in the browser's history, which would cancel a visit begun in that moment.
+  const visit = page.goto.bind(page);
+  page.goto = async (...to) => {
+    await closed(page, 1500).catch(() => {}); // one that stays open is left behind
+    return visit(...to);
+  };
   let n = 0;
   return {
     page,
@@ -73,6 +79,12 @@ async function settled(locator) {
     await locator.page().waitForTimeout(120);
   }
 }
+/** Every panel has closed, and the browser has taken its step back over them. */
+export const closed = (page, timeout = 20000) =>
+  page.waitForFunction(() => !document.querySelector(".sheet-wrap") && !history.state?.layer, null, {
+    timeout
+  });
+
 /** Drags a slide-to-confirm handle all the way across. */
 export async function slide(page) {
   await page.locator(".sheet-wrap").waitFor({ state: "detached" }); // a closing panel would catch the finger

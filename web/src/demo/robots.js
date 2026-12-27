@@ -1,7 +1,7 @@
 import { MIN, km } from "../../../lib/core/util.js";
 import { takeOrder } from "../../../lib/app/tick.js";
 import { sha256 } from "../../../lib/core/crypto.js";
-import { restState } from "../../../lib/core/hours.js";
+import { madeAt, restState } from "../../../lib/core/hours.js";
 import { COOKIE, loadSettings } from "../../../lib/app/base.js";
 import { DEMO_TOKENS, ROBOT_CUSTOMER, ROBOT_RIDERS } from "./people.js";
 // In the demo, whoever isn't being played by a person is played by a robot. They tap the same buttons people do.
@@ -155,7 +155,7 @@ export function robots({ run, request }) {
         any = open.length ? open : shops,
         shop = shops.find(s => s.id === rid) || any[Math.floor(Math.random() * any.length)],
         menu = (await db.all("items", { rid: shop.id, active: true })).filter(
-          i => !(i.data.groups || []).some(g => g.min)
+          i => !(i.data.groups || []).some(g => g.min) && madeAt(i, Date.now())
         ),
         lines = menu
           .sort(() => Math.random() - 0.5)
