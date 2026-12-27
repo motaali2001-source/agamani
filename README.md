@@ -32,6 +32,14 @@ Until then the samples stay open at any hour, except two that keep shop hours to
 
 Before the first real order, ask a chartered accountant about GST and an adviser about the FSSAI licence for a delivery platform. The tax rates are in Settings and are charged only once your GSTIN is filled in. The policy pages are a careful starting point, not legal advice.
 
+## Putting a new version live
+
+Vercel takes the code from GitHub once the two are connected: Vercel → agamani → Settings → Git → GitHub, then this repository. From then on, whatever is merged into `main` goes live by itself in a minute or two.
+
+On Vercel's free plan, a private repository goes live only when the newest commit is by the owner of the Vercel account. So press **Merge** on a pull request yourself, signed in to GitHub with the account you connected, instead of letting a tool push to `main`.
+
+If something looks wrong afterwards, open Deployments in Vercel and roll back to the one before. Database changes are additions only, so the version before keeps working with the same data.
+
 ## Checking riders and restaurants
 
 - A new rider sends a face photo, an identity proof and, for a motor vehicle, the licence, RC and insurance, all taken inside the app. They add their details and pass a five-question safety test. Each paper is approved or sent back one at a time under **Papers to check**, and the account can be approved only when nothing is missing.
