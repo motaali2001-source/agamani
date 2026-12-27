@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { arrive, dutyPhoto, lastLook, launch, openApp, slide } from "./phone.mjs";
+import { arrive, closed, dutyPhoto, lastLook, launch, openApp, slide } from "./phone.mjs";
 import { startServer } from "./server.mjs";
 // The first day of business on the real server: four people, four browsers, one order. Data is kept in memory,
 // or in Postgres when DATABASE_URL points at a throwaway database.
@@ -22,7 +22,7 @@ const secret = async page => {
   await page.locator(".new-pass dd").last().waitFor();
   const [phone, password] = await page.locator(".new-pass dd").allInnerTexts();
   await page.getByRole("button", { name: "Done" }).click();
-  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  await closed(page);
   return { phone, password };
 };
 const signIn = async (page, { phone, password }) => {
@@ -163,7 +163,7 @@ test("a real kitchen, a real rider and a first order on the live server", async 
   await owner.page.getByLabel("Message", { exact: true }).fill("Add your UPI ID before then.");
   await owner.page.getByRole("button", { name: "Send", exact: true }).click();
   await owner.page.getByRole("button", { name: "Send now" }).click();
-  await owner.page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  await closed(owner.page);
   await kitchen.page.goto(`${site.base}/restaurant`);
   await kitchen.page.locator(".news", { hasText: "Payouts on Monday" }).waitFor();
   await kitchen.shot("news");

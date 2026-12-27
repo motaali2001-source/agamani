@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { PHONE, arrive, dutyPhoto, lastLook, launch, openApp, slide } from "./phone.mjs";
+import { PHONE, arrive, closed, dutyPhoto, lastLook, launch, openApp, slide } from "./phone.mjs";
 import { startServer } from "./server.mjs";
 import { SAFETY } from "../../lib/core/papers.js";
 // Uses the built site the way people do: orders food, cooks it, rides it over and checks the owner's panel.
@@ -84,7 +84,7 @@ test("a customer finds food, orders it, follows it home and rates it", async () 
   await page.locator(".sheet").getByRole("radio", { name: "5 stars" }).first().click();
   await shot("rating");
   await page.getByRole("button", { name: "Send rating" }).click();
-  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  await closed(page);
   // The same meal again, from the list of past orders and from the home screen.
   await page.goto(`${site.base}/orders`);
   await page.locator(".past-rated").waitFor();
@@ -124,7 +124,7 @@ test("prices stay hidden while guests choose, and show in the cart", async () =>
   assert.match(await menu(), /₹/);
   await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByText("Hide prices for guests").click();
-  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  await closed(page);
   assert.doesNotMatch(await menu(), /₹/);
   await shot("no-prices");
   await page.locator('.dish .add-btn[aria-label^="Add "]').first().click();
@@ -191,7 +191,7 @@ test("a restaurant pauses, adds a list of dishes and changes many prices at once
   await page.getByRole("button", { name: "Check 2 dishes" }).click();
   await shot("list");
   await page.getByRole("button", { name: "Add 2 dishes" }).click();
-  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  await closed(page);
   await page.locator(".dish-row", { hasText: "Nolen gur payesh" }).waitFor();
   const price = async () =>
     Number(digits(await page.locator(".dish-row", { hasText: "Nolen gur payesh" }).innerText()));
@@ -201,7 +201,7 @@ test("a restaurant pauses, adds a list of dishes and changes many prices at once
   await page.getByRole("button", { name: "Change price" }).click();
   await shot("many");
   await page.locator(".sheet-foot .btn").last().click();
-  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  await closed(page);
   assert.notEqual(await price(), 90);
   await close();
 });
@@ -243,7 +243,7 @@ test("a rider collects an order with the code and hands it over with the PIN", a
 
 test("a new rider sends papers, the owner checks each one, and only then can they ride", async () => {
   const { page, shot, close } = await open("/rider"),
-    wait = () => page.locator(".sheet-wrap").waitFor({ state: "detached" });
+    wait = () => closed(page);
   // Sign out of the practice rider, and join as somebody new.
   await page.evaluate(() => localStorage.setItem("ag-demo-jar", JSON.stringify({ ag_rider: "nobody" })));
   await page.reload();
@@ -354,8 +354,9 @@ test("a team member signs in and sees only their part of the panel", async () =>
   await page.locator(".new-pass dd").last().waitFor();
   const [email, password] = await page.locator(".new-pass dd").allInnerTexts();
   await shot("password");
-  await page.locator(".sheet-foot .btn").click();
-  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  const made = page.locator(".sheet-wrap", { has: page.locator(".new-pass") }); // the form may still be sliding away
+  await made.locator(".sheet-foot .btn").click();
+  await closed(page);
   await page.goto(`${site.base}/admin/settings`);
   await page.locator(".row", { hasText: "Sign out" }).click();
   const sure = page.locator(".sheet-foot .btn-main");
