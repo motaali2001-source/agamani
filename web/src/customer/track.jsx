@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo } from "react";
-import { ChevronLeft, MessageCircle, Phone, Share2, ShieldCheck } from "lucide-react";
+import { ChevronLeft, House, MessageCircle, Phone, Share2, ShieldCheck, Store } from "lucide-react";
 import { clock, count, when } from "../../../lib/core/util.js";
 import { STEPS } from "../../../lib/core/flow.js";
 import { needsLicence } from "../../../lib/core/papers.js";
@@ -8,7 +8,7 @@ import { share, topColour } from "../shared/device.js";
 import { useLoad, useNow, usePoll } from "../shared/hooks.js";
 import { useRoad } from "../shared/map.jsx";
 import { ahead } from "../shared/road.js";
-import { Button, Failed, IconButton, Loader, Photo, Progress, Rating, Tag, cx } from "../shared/ui.jsx";
+import { Button, Failed, IconButton, Loader, Photo, Pot, Progress, Rating, Tag, cx } from "../shared/ui.jsx";
 import "./order.css";
 // Following food to the door: the map, when it will be here, and who is bringing it.
 
@@ -76,11 +76,18 @@ export function LiveHead({ o, now, onBack, onShare }) {
           <span>{late ? `${late} mins late` : o.promise ? "On time" : `By ${clock(o.eta)}`}</span>
         )}
       </p>
-      <ol className="steps" aria-label={`${STEPS[o.petals - 1]}, step ${o.petals} of 6`}>
-        {STEPS.slice(0, 5).map((s, i) => (
-          <li key={s} className={cx(i < o.petals && "on", i === o.petals - 1 && "now")} />
-        ))}
-      </ol>
+      <div
+        className="road"
+        role="img"
+        aria-label={`${STEPS[o.petals - 1]}, step ${o.petals} of 6`}
+        style={{ "--at": (Math.min(5, o.petals) - 1) / 4 }}
+      >
+        <Store size={19} aria-hidden />
+        <span>
+          <Pot size={36} go />
+        </span>
+        <House size={19} aria-hidden />
+      </div>
       <p className="status-text">{text}</p>
     </section>
   );
@@ -98,7 +105,7 @@ export function LiveView({ o }) {
       ...(shop && !moving ? [{ id: "shop", kind: "shop", ...shop, label: o.rest.name }] : []),
       { id: "home", kind: "home", ...door, label: o.addr.label || "You" },
       ...(o.spot
-        ? [{ id: "rider", kind: "rider", lat: o.spot.lat, lng: o.spot.lng, label: o.rider?.name }]
+        ? [{ id: "rider", kind: "pot", lat: o.spot.lat, lng: o.spot.lng, label: o.rider?.name }]
         : [])
     ],
     [moving, o.spot?.lat, o.spot?.lng, o.rider?.name]

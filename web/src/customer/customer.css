@@ -428,6 +428,7 @@ html:has(.page.order) {
   }
 }
 @media print {
+  .dock,
   .topbar,
   .cart-bar,
   .live-bar,

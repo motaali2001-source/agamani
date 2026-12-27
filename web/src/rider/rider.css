@@ -48,6 +48,14 @@ body:has(.rider-app) .toasts {
   align-items: center;
   gap: 8px;
 }
+.ride-top > .logo {
+  box-shadow: var(--lift);
+}
+@media (max-width: 400px) {
+  .ride-top:has(.ride-cash) > .logo {
+    display: none; /* the money needs the room */
+  }
+}
 .ride-today,
 .ride-cash {
   display: flex;

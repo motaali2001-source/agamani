@@ -16,17 +16,17 @@
   ],
   "icons": [
     {
-      "src": "/icons/restaurant-192.png",
+      "src": "/icons/pot-ink-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icons/restaurant-512.png",
+      "src": "/icons/pot-ink-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "/icons/restaurant-maskable.png",
+      "src": "/icons/pot-ink-maskable.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -38,7 +38,7 @@
       "url": "/restaurant/menu",
       "icons": [
         {
-          "src": "/icons/restaurant-192.png",
+          "src": "/icons/pot-ink-192.png",
           "sizes": "192x192"
         }
       ]
@@ -48,7 +48,7 @@
       "url": "/restaurant/grow",
       "icons": [
         {
-          "src": "/icons/restaurant-192.png",
+          "src": "/icons/pot-ink-192.png",
           "sizes": "192x192"
         }
       ]

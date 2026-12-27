@@ -1,5 +1,5 @@
 import { Link } from "../shared/router.jsx";
-import { Wordmark } from "../shared/ui.jsx";
+import { Brand } from "../shared/ui.jsx";
 import { useStore } from "./store.jsx";
 
 /** The end of the home screen: whose app this is, and the pages people look for last. */
@@ -9,7 +9,7 @@ export function Foot() {
   const legal = [b.legalName, b.address, b.fssai && `FSSAI ${b.fssai}`].filter(Boolean).join(", ");
   return (
     <footer className="foot">
-      <Wordmark height={34} />
+      <Brand height={42} />
       <p>Food from restaurants near you, delivered hot.</p>
       <nav aria-label="More">
         <a href="/restaurant">Add your restaurant</a>

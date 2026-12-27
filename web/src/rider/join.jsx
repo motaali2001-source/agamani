@@ -4,7 +4,7 @@ import { api } from "../shared/api.js";
 import { useAction } from "../shared/hooks.js";
 import { wakeSound } from "../shared/device.js";
 import { PartnerSignIn } from "../shared/partner.jsx";
-import { Button, Chip, Field, Sheet, Wordmark } from "../shared/ui.jsx";
+import { Button, Chip, Field, Sheet, Brand } from "../shared/ui.jsx";
 // The first page a rider sees. Joining asks only for what makes an account; papers come after, one at a time.
 
 const VEHICLES = ["Bicycle", "Electric scooter", "Scooter", "Motorcycle"];
@@ -45,7 +45,7 @@ export function Join({ onDone }) {
   return (
     <main className="join">
       <section>
-        <Wordmark height={34} />
+        <Brand height={44} />
         <h1>Ride for Agamani</h1>
         <p>Short trips in your own town. Keep every tip.</p>
         <Button wide className="solid" onClick={() => setSheet("apply")}>

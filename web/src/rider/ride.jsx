@@ -122,6 +122,7 @@ function Top() {
     cash = live?.cash ?? rider.cash;
   return (
     <header className="ride-top">
+      <Logo size={46} tone="leaf" />
       <div className="ride-today">
         <b>{inr(t?.earned || 0)}</b>
         <small>today, {count(t?.trips || 0, "trip")}</small>

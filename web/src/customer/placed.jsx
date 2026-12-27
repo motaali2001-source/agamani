@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { buzz } from "../shared/hooks.js";
-import { cx } from "../shared/ui.jsx";
+import { Pot, cx } from "../shared/ui.jsx";
 import "./placed.css";
 
 const STAY = 2300,
@@ -32,6 +32,11 @@ export function Placed({ o }) {
         Delivering to <b>{o.addr.label || "you"}</b>
       </p>
       <p>{[o.addr.line, o.addr.area].filter(Boolean).join(", ")}</p>
+      {!later && (
+        <span className="placed-pot">
+          <Pot size={92} go />
+        </span>
+      )}
     </div>
   );
 }

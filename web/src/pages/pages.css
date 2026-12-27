@@ -42,8 +42,8 @@ header a {
   font-weight: 700;
 }
 header img {
-  width: 36px;
-  height: 36px;
+  width: auto;
+  height: 38px;
 }
 main {
   max-width: 720px;

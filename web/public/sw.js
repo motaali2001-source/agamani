@@ -2,7 +2,7 @@
 // Menus, prices and orders are never served from here; they always come fresh from the server.
 
 // Raise the number to throw away what phones have kept, for example after new icons or photos.
-const KEPT = 3;
+const KEPT = 4;
 const PAGES = `agamani-pages-${KEPT}`,
   FILES = `agamani-files-${KEPT}`,
   PHOTOS = `agamani-photos-${KEPT}`;
@@ -67,14 +67,14 @@ self.addEventListener("push", event => {
     message = event.data.json();
   } catch {}
   const url = message.url || "/",
-    icon = appOf(url).slice(1) || "customer";
+    icon = { "/restaurant": "pot-ink", "/rider": "pot-leaf", "/admin": "pot-plain" }[appOf(url)] || "pot";
   event.waitUntil(
     (async () => {
       for (const client of await windows()) client.postMessage({ type: "poke" });
       await self.registration.showNotification(message.title || "Agamani", {
         body: message.body || "",
         icon: `/icons/${icon}-192.png`,
-        badge: "/icons/badge.png",
+        badge: "/icons/pot-badge.png",
         tag: message.tag,
         renotify: !!message.tag,
         requireInteraction: !!message.ring,
