@@ -94,6 +94,12 @@ export async function arrive(page) {
   );
   if (asked) await sure.click();
 }
+/** The photo a rider takes before each day's work. Browsers in the tests have no camera, so they use a practice one or a file. */
+export async function dutyPhoto(page, file) {
+  if (file) await page.locator('input[type="file"]').setInputFiles(file);
+  else await page.getByRole("button", { name: "Use a practice photo" }).click();
+  await page.getByRole("button", { name: "Use this photo" }).click();
+}
 /** After a failure, a picture of every screen that is still open says more than the error does. */
 export async function lastLook(browser) {
   if (!process.env.SHOTS || !browser) return;

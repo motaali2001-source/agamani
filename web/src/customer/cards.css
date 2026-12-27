@@ -85,11 +85,13 @@
 }
 .place-off {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-wrap: wrap; /* on a narrow card the terms wrap out of sight instead of pushing the dots away */
+  column-gap: 6px;
   min-width: 0;
   height: 30px;
   padding: 0 10px;
+  overflow: hidden;
+  line-height: 31px;
   border-radius: 9px;
   background: var(--sky);
   color: #e3eaff;

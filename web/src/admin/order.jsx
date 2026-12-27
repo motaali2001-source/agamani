@@ -38,7 +38,7 @@ import { CallLink, Go, OrderLog, WHO } from "./parts.jsx";
 
 const LIVE = ["placed", "preparing", "ready", "picked_up", "scheduled", "pending_payment"];
 export function OrderSheet() {
-  const { order: id, openOrder, look, me, may } = useAdmin(),
+  const { order: id, openOrder, look, may } = useAdmin(),
     {
       data: d,
       error,
@@ -79,7 +79,7 @@ export function OrderSheet() {
       ) : !o ? (
         <Bones kind="line" count={6} />
       ) : form ? (
-        <Form kind={form} d={d} act={act} me={me} onBack={() => setForm("")} />
+        <Form kind={form} d={d} act={act} onBack={() => setForm("")} />
       ) : (
         <div className="detail">
           <div className="detail-top">
@@ -297,7 +297,7 @@ const FORM = {
   deliver: ["Mark as delivered", "Mark delivered", "How do you know it was delivered?"],
   cancel: ["Cancel this order", "Cancel order", "Reason, shown to the customer"]
 };
-function Form({ kind, d, act, me, onBack }) {
+function Form({ kind, d, act, onBack }) {
   const o = d.order,
     [v, setV] = useState(() =>
       kind === "refund"
@@ -411,7 +411,7 @@ function Form({ kind, d, act, me, onBack }) {
           label="Amount"
           value={v.amount}
           onChange={amount => set({ amount })}
-          note={`Up to ${inr(me.refundMax ? Math.min(me.refundMax, o.left) : o.left)}`}
+          note={`Up to ${inr(o.left)}`}
         />
         <div className="wrap">
           {[0.25, 0.5, 1].map(p => (

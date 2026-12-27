@@ -1046,3 +1046,10 @@ button.kv small {
     border-radius: 22px;
   }
 }
+
+/* the smallest phones */
+@media (max-width: 359px) {
+  .admin .tabs button {
+    font-size: 12px;
+  }
+}

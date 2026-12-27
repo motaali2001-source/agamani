@@ -147,7 +147,7 @@ function OrderCard({ o, onRate }) {
               <Progress step={Math.max(1, o.petals)} />
               {o.status === "scheduled"
                 ? `Coming ${whenIn(o.sched, Date.now())}`
-                : o.eta > 0 && `Arriving in ${minutes(o.eta - Date.now())} mins`}
+                : o.eta > 0 && `Arriving in ${minutes(o.eta - Date.now())}`}
             </span>
             <Button size="small" onClick={() => go(`/order/${o.id}`)}>
               Track order

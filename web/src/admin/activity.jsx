@@ -41,10 +41,10 @@ function Log() {
           <ol className="log wide">
             {data.rows.map(r => (
               <li key={r.id}>
-                <time>{when(r.created, Date.now())}</time>
+                <time>{when(r.at, Date.now())}</time>
                 <span>
                   {r.what.replace(/^./, c => c.toUpperCase())}
-                  <small>{[r.who, r.data?.name || r.ref].filter(Boolean).join(", ")}</small>
+                  <small>{[r.about, `by ${r.who}`].filter(Boolean).join(", ")}</small>
                 </span>
               </li>
             ))}

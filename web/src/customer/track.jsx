@@ -14,7 +14,8 @@ import "./order.css";
 
 const LiveMap = lazy(() => import("../shared/map.jsx").then(m => ({ default: m.LiveMap })));
 export const ON_THE_WAY = ["placed", "preparing", "ready", "picked_up"];
-export const minutes = ms => Math.max(1, Math.round(ms / 60e3));
+/** "18 mins" */
+export const minutes = ms => count(Math.max(1, Math.round(ms / 60e3)), "min");
 
 const LINES = {
   placed: o => ["Order placed", `Waiting for ${o.rest.name} to accept it.`],
@@ -70,7 +71,7 @@ export function LiveHead({ o, now, onBack, onShare }) {
       </div>
       <h1>{title}</h1>
       <p className="status-pill">
-        <b>{o.stage === "at_door" ? "Here now" : `Arriving in ${minutes(left)} mins`}</b>
+        <b>{o.stage === "at_door" ? "Here now" : `Arriving in ${minutes(left)}`}</b>
         {o.stage !== "at_door" && (
           <span>{late ? `${late} mins late` : o.promise ? "On time" : `By ${clock(o.eta)}`}</span>
         )}
@@ -143,10 +144,7 @@ export function RiderCard({ o, age, unread, onChat }) {
           {r.name}
           {r.stars > 0 && <Rating value={r.stars} />}
         </b>
-        <small>
-          {[r.vehicle, r.plate].filter(Boolean).join(", ") || "Your delivery partner"}
-          {r.trips > 9 && `, ${count(r.trips, "delivery", "deliveries")}`}
-        </small>
+        <small>{[r.vehicle, r.plate].filter(Boolean).join(", ") || "Your delivery partner"}</small>
         <small className={cx("live", (age == null || age >= 90) && "off")}>
           {age == null ? "Location shows once they share it" : seenText(age)}
         </small>
@@ -155,11 +153,14 @@ export function RiderCard({ o, age, unread, onChat }) {
       <a className="round main" href={`tel:${r.phone}`} aria-label={`Call ${r.name}`}>
         <Phone size={21} />
       </a>
-      {r.checked && (
-        <p>
-          <Tag tone="good" icon={ShieldCheck}>
-            {needsLicence(r.vehicle) ? "Photo, ID and licence checked" : "Photo and ID checked"}
-          </Tag>
+      {(r.checked || r.trips > 9) && (
+        <p className="wrap">
+          {r.checked && (
+            <Tag tone="good" icon={ShieldCheck}>
+              {needsLicence(r.vehicle) ? "Photo, ID and licence checked" : "Photo and ID checked"}
+            </Tag>
+          )}
+          {r.trips > 9 && <Tag>{r.trips} deliveries</Tag>}
         </p>
       )}
     </section>

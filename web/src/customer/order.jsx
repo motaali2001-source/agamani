@@ -337,7 +337,7 @@ function Outcome({ o, now, pay, onCancel, onBack }) {
         <h1>Delivered</h1>
         <p>
           {when(o.done, now)}
-          {o.placed > 0 && !o.sched && `, in ${minutes(o.done - o.placed)} mins`}
+          {o.placed > 0 && !o.sched && `, in ${minutes(o.done - o.placed)}`}
         </p>
       </section>
     );
@@ -516,7 +516,7 @@ export function LiveBar() {
       {o.eta > 0 && o.status !== "scheduled" && (
         <strong>
           <small>arriving in</small>
-          <span>{minutes(o.eta - Date.now())} mins</span>
+          <span>{minutes(o.eta - Date.now())}</span>
         </strong>
       )}
     </Link>

@@ -1,7 +1,8 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { PHONE, arrive, lastLook, launch, openApp, slide } from "./phone.mjs";
+import { PHONE, arrive, dutyPhoto, lastLook, launch, openApp, slide } from "./phone.mjs";
 import { startServer } from "./server.mjs";
+import { SAFETY } from "../../lib/core/papers.js";
 // Uses the built site the way people do: orders food, cooks it, rides it over and checks the owner's panel.
 // Without a database the site runs its own demo, so nothing has to be set up.
 
@@ -49,6 +50,11 @@ test("a customer finds food, orders it, follows it home and rates it", async () 
   await page.locator(".saving .btn-main").click(); // the best coupon, one tap away
   await page.getByText(/You saved ₹/).waitFor();
   await page.locator(".tip .chip").nth(1).click();
+  await page.locator(".delivery button").last().click(); // it is for somebody else
+  await page.getByLabel("Their name").fill("Mita Sen");
+  await page.getByLabel("Their mobile number").fill("9830055555");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.locator(".delivery").getByText("For Mita Sen").waitFor();
   await shot("cart");
   await fits();
   await page.locator(".checkout-pay .btn").click();
@@ -63,6 +69,13 @@ test("a customer finds food, orders it, follows it home and rates it", async () 
   await page.locator(".checkout-pay .btn:not([disabled])").click();
   await page.waitForURL(/\/order\//);
   await shot("placed");
+  await page.getByRole("button", { name: "Send it to Mita" }).waitFor(); // the PIN goes to whoever opens the door
+  await page.locator(".just-placed").waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Message Handi Mahal" }).click();
+  await page.getByRole("button", { name: "Less spicy, please" }).click();
+  await page.locator(".chat .me", { hasText: "Less spicy, please" }).waitFor();
+  await shot("chat");
+  await page.locator(".sheet-close").click();
   for (const step of [/cook/i, /way|door/i])
     await page.locator(".status").getByText(step).first().waitFor({ timeout: 90000 });
   await shot("on-the-way");
@@ -86,7 +99,7 @@ test("a customer finds food, orders it, follows it home and rates it", async () 
 
 test("the home list turns to one food, to a price, and back", async () => {
   const { page, shot, close } = await open("/");
-  await page.getByRole("tab", { name: "Pizza" }).click();
+  await page.locator(".food", { hasText: "Pizza" }).click();
   await page.getByRole("heading", { name: /for pizza/i }).waitFor();
   assert.match(await page.locator(".place-card figcaption").first().innerText(), /pizza/i);
   await shot("pizza");
@@ -100,7 +113,7 @@ test("the home list turns to one food, to a price, and back", async () => {
   await page.locator('.dish-card .add-btn[aria-label^="Add "]').first().click(); // one without options goes straight in
   await page.locator(".cart-bar").waitFor();
   await page.goto(`${site.base}/offers`);
-  await page.getByRole("button", { name: "Tap to apply" }).first().click();
+  await page.getByRole("button", { name: "Use this offer" }).first().click();
   await page.waitForURL(/\/cart/);
   await close();
 });
@@ -121,30 +134,75 @@ test("prices stay hidden while guests choose, and show in the cart", async () =>
   await close();
 });
 
+test("a dish with choices can be repeated, and a menu says what is made when", async () => {
+  const { page, shot, close } = await open("/r/handi-mahal"),
+    dish = page.locator(".dish", { hasText: "Mutton Biryani" }).first();
+  await dish.locator(".add-btn").click();
+  await page.locator(".sizes label", { hasText: "Family" }).click();
+  await page.locator(".item-foot .btn").click();
+  await dish.locator(".stepper button").last().click();
+  await page.getByText("Family (serves 4)").last().waitFor();
+  await shot("repeat");
+  await page.getByRole("button", { name: "Repeat last" }).click();
+  await page.locator(".cart-bar", { hasText: "2 items" }).waitFor();
+  await page.goto(`${site.base}/r/green-leaf-kitchen`); // at one o'clock, breakfast is over
+  const morning = page.locator(".dish", { hasText: "Served 7 am to 12 pm" }).first();
+  await morning.locator(".sold", { hasText: "Not now" }).waitFor();
+  await shot("served");
+  await close();
+});
+
 test("a restaurant takes an order, cooks it and looks after its menu", async () => {
   const { page, shot, fits, close } = await open("/restaurant");
   await page.getByText("Switch app").click();
   await page.locator(".dock-acts .btn").first().click();
   await page.locator(".incoming").waitFor();
   await shot("incoming");
-  await page.locator(".accept").click();
+  await page.getByRole("button", { name: "Accept order" }).click();
   await page.getByRole("button", { name: "Food is packed" }).first().waitFor();
   await shot("ticket");
   await fits();
   await page.getByRole("button", { name: "Food is packed" }).first().click();
-  for (const tab of ["Menu", "Numbers", "Shop"]) {
+  for (const tab of ["Menu", "Grow", "Money", "Shop"]) {
     await page.locator(".tabs button", { hasText: tab }).click();
     await page.waitForTimeout(700);
     await shot(tab.toLowerCase());
     await fits();
   }
   await page.locator(".tabs button", { hasText: "Menu" }).click();
-  await page.locator(".stock-row > button").first().click();
-  const name = page.getByLabel("Dish name");
-  await name.fill("Test Dish");
+  await page.locator(".dish-row > button").first().click();
+  await page.getByLabel("Dish name").fill("Test Dish");
   await shot("edit");
   await page.getByRole("button", { name: "Save dish" }).click();
-  await page.locator(".stock-row", { hasText: "Test Dish" }).waitFor();
+  await page.locator(".dish-row", { hasText: "Test Dish" }).waitFor();
+  await close();
+});
+test("a restaurant pauses, adds a list of dishes and changes many prices at once", async () => {
+  const { page, shot, close } = await open("/restaurant");
+  await page.locator(".tile", { hasText: "Pause" }).click();
+  await page.getByRole("button", { name: /30 minutes/ }).click();
+  await page.locator(".tile", { hasText: "Open again" }).waitFor();
+  await shot("paused");
+  await page.locator(".tile", { hasText: "Open again" }).click();
+  await page.locator(".tile", { hasText: "Pause" }).waitFor();
+  await page.goto(`${site.base}/restaurant/menu`);
+  await page.locator(".tile", { hasText: "Add a list" }).click();
+  await page.locator(".sheet textarea").fill("Winter\nNolen gur payesh 90\nPatishapta, 60, Winter, egg");
+  await page.getByRole("button", { name: "Check 2 dishes" }).click();
+  await shot("list");
+  await page.getByRole("button", { name: "Add 2 dishes" }).click();
+  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  await page.locator(".dish-row", { hasText: "Nolen gur payesh" }).waitFor();
+  const price = async () =>
+    Number(digits(await page.locator(".dish-row", { hasText: "Nolen gur payesh" }).innerText()));
+  assert.equal(await price(), 90);
+  await page.locator(".tile", { hasText: "Choose many" }).click();
+  await page.locator(".dish-row button", { hasText: "Nolen gur payesh" }).click();
+  await page.getByRole("button", { name: "Change price" }).click();
+  await shot("many");
+  await page.locator(".sheet-foot .btn").last().click();
+  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  assert.notEqual(await price(), 90);
   await close();
 });
 
@@ -153,9 +211,10 @@ test("a rider collects an order with the code and hands it over with the PIN", a
     ride = () => page.waitForTimeout(17000); // the demo's scooter needs a moment to get there
   await shot("off-duty");
   await slide(page);
+  await dutyPhoto(page); // a new photo before each day's work
   await page.locator(".ask").waitFor({ timeout: 60000 });
   await shot("offer");
-  await page.locator(".ask-acts .btn-main").click();
+  await page.locator(".ask-acts .btn").last().click();
   await page.locator(".trip").waitFor();
   await shot("to-shop");
   await ride();
@@ -182,6 +241,73 @@ test("a rider collects an order with the code and hands it over with the PIN", a
   await close();
 });
 
+test("a new rider sends papers, the owner checks each one, and only then can they ride", async () => {
+  const { page, shot, close } = await open("/rider"),
+    wait = () => page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  // Sign out of the practice rider, and join as somebody new.
+  await page.evaluate(() => localStorage.setItem("ag-demo-jar", JSON.stringify({ ag_rider: "nobody" })));
+  await page.reload();
+  await page.getByRole("button", { name: "Start riding" }).click();
+  await page.getByLabel("Full name, as on your ID").fill("Nitai Das");
+  await page.getByLabel("Mobile number").fill("9830011223");
+  await page.getByLabel("Choose a password").fill("longenough1");
+  await page.locator(".chip", { hasText: "Bicycle" }).click();
+  await page.locator(".agree input").check();
+  await page.getByRole("button", { name: "Make my account" }).click();
+  await shot("steps");
+  const picture = async side => {
+    await page.locator(".side", { hasText: side }).click();
+    await page.getByRole("button", { name: "Use a practice photo" }).click();
+    await page.getByRole("button", { name: "Use this photo" }).click();
+    await page.locator(".side.has", { hasText: side }).waitFor();
+  };
+  await page.locator(".row", { hasText: "Your photo" }).click();
+  await picture("Your face");
+  await page.getByRole("button", { name: "Send to be checked" }).click();
+  await wait();
+  await page.locator(".row", { hasText: "Identity proof" }).click();
+  await page.locator(".sheet .chip", { hasText: "Voter ID" }).click();
+  await picture("Front");
+  await picture("Back");
+  await page.getByLabel("Last four characters of the number").fill("4F2K");
+  await shot("identity");
+  await page.getByRole("button", { name: "Send to be checked" }).click();
+  await wait();
+  await page.locator(".row", { hasText: "Your details" }).click();
+  await page.getByLabel("Date of birth").fill("1999-04-12");
+  await page.getByLabel("Home address").fill("12 Library Road, Panskura");
+  await page.getByLabel("Someone we can call if you need help").fill("Gour Das");
+  await page.getByLabel("Their mobile number").fill("9830044556");
+  await page.locator(".sheet-foot .btn").last().click();
+  await wait();
+  await page.locator(".row", { hasText: "Safety test" }).click();
+  await page.getByRole("button", { name: "Start the test" }).click();
+  for (const { options, right } of SAFETY) {
+    await page.getByRole("radio", { name: options[right] }).click();
+    await page.locator(".sheet-foot .btn-main").click();
+  }
+  await wait();
+  await shot("sent");
+  // The owner's panel: approving is only possible once every paper has been.
+  await page.goto(`${site.base}/admin/checks`);
+  await page.locator(".person-row", { hasText: "Nitai Das" }).click();
+  await page.locator(".tile", { hasText: "Approve" }).waitFor();
+  assert.ok(await page.locator(".tile", { hasText: "Approve" }).isDisabled(), "papers come first");
+  await shot("checks");
+  for (let left = 2; left; left--) {
+    await page.locator(".paper .btn-leaf").first().click();
+    await page.waitForFunction(n => document.querySelectorAll(".paper .btn-leaf").length < n, left);
+  }
+  await page.locator(".tile", { hasText: "Approve" }).click();
+  const sure = page.locator(".sheet-foot .btn-main");
+  if (await sure.isVisible().catch(() => false)) await sure.click();
+  await page.locator(".tag", { hasText: "Approved" }).first().waitFor();
+  await shot("approved");
+  await page.goto(`${site.base}/rider`);
+  await page.getByText("Ready to ride?").waitFor();
+  await close();
+});
+
 for (const size of [PHONE, { width: 1360, height: 860 }])
   test(`the owner's panel works at ${size.width}px`, async () => {
     const { page, shot, fits, close } = await open("/admin", { size }),
@@ -189,28 +315,63 @@ for (const size of [PHONE, { width: 1360, height: 860 }])
         "",
         "orders",
         "restaurants",
+        "restaurants/r_handi",
         "riders",
-        "money",
-        "reports",
+        "riders/d_new",
+        "checks",
         "customers",
-        "offers",
+        "customers/u_1",
+        "money",
+        "grow",
+        "reports",
         "help",
         "reviews",
-        "settings"
+        "settings",
+        "team",
+        "activity"
       ];
     for (const place of places) {
       await page.goto(`${site.base}/admin/${place}`);
-      await page.locator("main h1").waitFor();
-      await page.waitForTimeout(500);
-      await shot(`${size.width}-${place || "live"}`);
+      await page.locator("main h1").first().waitFor();
+      await page.waitForTimeout(700);
+      await shot(`${size.width}-${place.replace("/", "-") || "today"}`);
       await fits();
     }
     await page.goto(`${site.base}/admin/orders`);
     await page.locator(".order-row").first().click();
-    await page.locator(".detail").waitFor();
+    await page.locator(".sheet").getByText("Delivered").first().waitFor();
     await shot(`${size.width}-order`);
     await close();
   });
+
+test("a team member signs in and sees only their part of the panel", async () => {
+  const { page, shot, close } = await open("/admin/team");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Name").fill("Mou Pal");
+  await page.getByLabel("Email").fill("mou@example.com");
+  await page.getByRole("radio", { name: /Support/ }).click();
+  await page.getByRole("button", { name: "Add and make a password" }).click();
+  await page.locator(".new-pass dd").last().waitFor();
+  const [email, password] = await page.locator(".new-pass dd").allInnerTexts();
+  await shot("password");
+  await page.locator(".sheet-foot .btn").click();
+  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  await page.goto(`${site.base}/admin/settings`);
+  await page.locator(".row", { hasText: "Sign out" }).click();
+  const sure = page.locator(".sheet-foot .btn-main");
+  if (await sure.isVisible().catch(() => false)) await sure.click();
+  await page.getByRole("radio", { name: "Team" }).click();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.locator(".tabs button", { hasText: "More" }).click();
+  await shot("support");
+  const parts = await page.locator(".sheet").innerText();
+  assert.match(parts, /Customers/);
+  assert.match(parts, /Help/);
+  for (const hidden of ["Money", "Team", "Riders", "Growth"]) assert.doesNotMatch(parts, new RegExp(hidden));
+  await close();
+});
 
 test("every page fits every screen, from a small phone to a desk", async () => {
   const pages = [
@@ -225,8 +386,13 @@ test("every page fits every screen, from a small phone to a desk", async () => {
     "/offers",
     "/plus",
     "/decide",
+    "/updates",
+    "/restaurant",
     "/restaurant/menu",
-    "/rider/money"
+    "/restaurant/shop",
+    "/rider",
+    "/rider/money",
+    "/admin"
   ].concat(["/terms", "/privacy", "/refunds", "/credits", "/delete-account", "/no-such-page"]);
   for (const width of [320, 768, 1440]) {
     const { page, shot, fits, close } = await open("/", { size: { width, height: 800 } });

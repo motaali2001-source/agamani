@@ -151,7 +151,7 @@ export function TeamPage() {
                 />
               ))}
             <RupeeField
-              label="Most money they can give back at once"
+              label="Most money they can give back on one order"
               value={v.refundMax}
               onChange={refundMax => setV({ ...v, refundMax })}
               note={v.refundMax ? `Refunds and credit up to ${inr(v.refundMax)}` : "0 for no limit"}

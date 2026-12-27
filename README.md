@@ -2,12 +2,12 @@
 
 Food delivery for one town: a customer app, a restaurant app, a rider app and an owner's panel, on one small server.
 
-| Address       | Who it is for                                                              |
-| ------------- | -------------------------------------------------------------------------- |
-| `/`           | Customers: browse, order, pay, follow the rider live, rate                 |
-| `/restaurant` | Restaurants: ringing orders, tickets, menu, stock, sales, payouts, offers  |
-| `/rider`      | Riders: offers, map, pickup code, delivery PIN, cash, earnings             |
-| `/admin`      | You: live map, orders, refunds, approvals, payouts, reports, every setting |
+| Address       | Who it is for                                                                                                                       |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `/`           | Customers: browse, order for themselves or someone else, pay, follow the rider live, write to the kitchen, rate                     |
+| `/restaurant` | Restaurants: ringing orders, pause and busy timers, auto-accept, menu tools, offers, staff sign-ins, sales, payouts                 |
+| `/rider`      | Riders: papers and safety test, a photo before each day's work, offers, map, pickup code, delivery PIN, cash, earnings              |
+| `/admin`      | You and your team: today, orders, restaurants, riders, papers to check, customers, money, growth, reports, help, settings, activity |
 
 Each one installs on a phone from the browser menu ("Add to Home screen") with its own icon.
 
@@ -32,6 +32,23 @@ Until then the samples stay open at any hour, except two that keep shop hours to
 
 Before the first real order, ask a chartered accountant about GST and an adviser about the FSSAI licence for a delivery platform. The tax rates are in Settings and are charged only once your GSTIN is filled in. The policy pages are a careful starting point, not legal advice.
 
+## Checking riders and restaurants
+
+- A new rider sends a face photo, an identity proof and, for a motor vehicle, the licence, RC and insurance, all taken inside the app. They add their details and pass a five-question safety test. Each paper is approved or sent back one at a time under **Papers to check**, and the account can be approved only when nothing is missing.
+- Before each day's work the rider takes a new photo in a pose the app picks. Someone on your team can compare it with the approved face, and stop the rider if it isn't them.
+- When a licence or insurance runs out, the rider is told in advance and then can't go on duty until the new one is approved.
+- Riders you approved before this existed get a week to send their papers. If you have seen someone's papers yourself, **Seen myself** on their page records your name instead.
+- Restaurants send a photo of their FSSAI certificate the same way.
+- What is asked for is set under Settings → **Checking riders**.
+
+The pictures are kept apart from food photos, are never public, and open only for the person who sent them and the people who check papers. Every opening of someone else's paper goes through the server, and a full Aadhaar number is never asked for.
+
+## Your team
+
+Under **Team** in the panel you add people with their own email and password. A role decides which parts they can open: support, onboarding, finance, marketing, manager, or your own mix. Support can give refunds only up to a limit you set. Everything important is written down under **Activity** with who did it. The owner's password stays yours.
+
+Restaurants do the same under **Staff**: a manager who can do everything except payouts, bank details and staff, or someone in the kitchen who only sees orders and switches dishes on and off.
+
 ## Working on the code
 
 ```bash
@@ -47,16 +64,17 @@ To try the demo locally, run `npm run build` and then `VERCEL=1 npm start`. To r
 ### Where things are
 
 ```
-lib/core     The rules: bills, opening hours, arrival times, order steps, rider matching, search, meal picking
+lib/core     The rules: bills, opening hours, arrival times, order steps, rider matching, papers, who may do what
 lib/app      What each person can do, and the timers. Knows nothing about Vercel or browsers
+             admin, restaurant and rider each have a folder with one file per department
 lib/store    The data: one description of the tables, kept in Postgres or in memory
 lib/node     The outside world: web requests, email, SMS, notifications, photos, maps, Razorpay
 api          The single Vercel function
 web/src      The four apps, what they share, and the in-browser demo
-             customer has one file per screen, each with its own styles. Cards, dishes, filters and rows
-             are shared between screens; store.jsx holds the cart, the address and who is signed in
+             Each app has one file per screen; store.jsx in each holds what the screens share.
+             shared/base.css is the look of all four, shared/partner.css of the three working apps
 tests        Unit tests, and browser tests that act like real people
-tools        Makes the icons and prepares the photos
+tools        Makes the icons and the font, and prepares the photos
 ```
 
 ### How an order moves
@@ -78,6 +96,7 @@ tools        Makes the icons and prepares the photos
 - **Size.** Menus are held in memory for a few seconds at a time, which suits a town with a few hundred restaurants.
 - **`npm audit`** warns about MapLibre 4, which draws the streets. The hole is in the credit line MapLibre can show; here that part is switched off (`attributionControl: false` in `gl-layer.js`) and the site only runs its own scripts, so it can't be reached. Moving to a newer MapLibre means testing the maps on real phones again.
 - **The name and icons** are drawn from `web/src/shared/mark.js`. After changing it, run `node tools/icons.mjs` and raise `KEPT` in `web/public/sw.js`, so phones fetch the new ones.
+- **The typeface** is Anek Latin, cut down to one 34 KB file by `tools/font.py` from the npm package `@fontsource-variable/anek-latin`. Its licence sits next to it.
 - **Photos** are kept in the database until Vercel Blob is connected. Connect it once there are more than a few dozen.
 
 Photo credits are on `/credits`.

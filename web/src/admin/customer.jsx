@@ -204,7 +204,7 @@ export function CustomerPage({ id }) {
             label="Amount"
             value={v.credit}
             onChange={credit => setV({ ...v, credit })}
-            note={me.refundMax ? `Up to ${inr(me.refundMax)}` : "Comes off their next order"}
+            note={me.refundMax ? `Up to ${inr(me.refundMax)} a day` : "Comes off their next order"}
           />
           <Field
             label="Reason, shown to them"

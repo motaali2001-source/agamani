@@ -316,7 +316,7 @@ export const PapersDue = ({ onClick }) => {
   const { rider } = useRide();
   return rider.graceTill && rider.left ? (
     <Strip tone="warn" icon={Bike} onClick={onClick}>
-      <b>Send your papers by {day(rider.graceTill)}</b> to keep riding. {count(rider.left, "step")} left.
+      <b>Finish {count(rider.left, "step")}</b> by {day(rider.graceTill)} to keep riding.
     </Strip>
   ) : null;
 };

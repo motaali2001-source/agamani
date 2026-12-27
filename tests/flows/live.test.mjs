@@ -1,6 +1,6 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
-import { arrive, lastLook, launch, openApp, slide } from "./phone.mjs";
+import { arrive, dutyPhoto, lastLook, launch, openApp, slide } from "./phone.mjs";
 import { startServer } from "./server.mjs";
 // The first day of business on the real server: four people, four browsers, one order. Data is kept in memory,
 // or in Postgres when DATABASE_URL points at a throwaway database.
@@ -17,10 +17,12 @@ after(async () => {
   await site?.stop();
 });
 const open = (path, name) => openApp(browser, site.base, path, { name: `live-${name}` });
+/** The new password, shown once. */
 const secret = async page => {
-  await page.locator(".secret dd").last().waitFor();
-  const [phone, password] = await page.locator(".secret dd").allInnerTexts();
-  await page.locator(".sheet-close").last().click();
+  await page.locator(".new-pass dd").last().waitFor();
+  const [phone, password] = await page.locator(".new-pass dd").allInnerTexts();
+  await page.getByRole("button", { name: "Done" }).click();
+  await page.locator(".sheet-wrap").waitFor({ state: "detached" });
   return { phone, password };
 };
 const signIn = async (page, { phone, password }) => {
@@ -41,17 +43,19 @@ test("a real kitchen, a real rider and a first order on the live server", async 
   await owner.page.locator(".tabs button", { hasText: "Restaurants" }).click();
   await owner.page.getByRole("button", { name: "Add", exact: true }).click();
   await owner.page.getByLabel("Restaurant name").fill("Ma Tara Kitchen");
-  await owner.page.getByLabel("Owner").fill("Bela Jana");
-  await owner.page.getByLabel("Mobile").fill("9700000001");
+  await owner.page.getByLabel("Owner", { exact: true }).fill("Bela Jana");
+  await owner.page.getByLabel("Mobile", { exact: true }).fill("9700000001");
   await owner.page.getByLabel("FSSAI number").fill("12345678901234");
-  await owner.page.getByLabel("Area").fill("Station Road");
+  await owner.page.getByLabel("Area", { exact: true }).fill("Station Road");
   await owner.shot("add-kitchen");
   await owner.page.getByRole("button", { name: "Add restaurant" }).click();
   const kitchenKey = await secret(owner.page);
   await owner.page.locator(".tabs button", { hasText: "Riders" }).click();
   await owner.page.getByRole("button", { name: "Add", exact: true }).click();
   await owner.page.getByLabel("Full name").fill("Sona Roy");
-  await owner.page.getByLabel("Mobile").fill("9600000001");
+  await owner.page.getByLabel("Mobile", { exact: true }).fill("9600000001");
+  await owner.page.locator(".chip", { hasText: "Bicycle" }).click();
+  await owner.page.getByText("I have seen their papers myself").click();
   await owner.page.getByRole("button", { name: "Add rider" }).click();
   const riderKey = await secret(owner.page);
 
@@ -65,10 +69,10 @@ test("a real kitchen, a real rider and a first order on the live server", async 
   await kitchen.page.locator('.photo-pick img[src^="/api/photo/"]').waitFor();
   await kitchen.page.getByLabel("Dish name").fill("Kosha Mangsho");
   await kitchen.page.getByRole("radio", { name: "Non-veg" }).click();
-  await kitchen.page.getByLabel(/^Price/).fill("289");
+  await kitchen.page.getByLabel("Price", { exact: true }).fill("289");
   await kitchen.shot("dish");
   await kitchen.page.getByRole("button", { name: "Save dish" }).click();
-  await kitchen.page.locator(".stock-row", { hasText: "Kosha Mangsho" }).waitFor();
+  await kitchen.page.locator(".dish-row", { hasText: "Kosha Mangsho" }).waitFor();
   await kitchen.page.locator(".tabs button", { hasText: "Shop" }).click();
   await kitchen.page.getByText("Opening hours").click();
   await kitchen.shot("hours");
@@ -108,18 +112,19 @@ test("a real kitchen, a real rider and a first order on the live server", async 
   await signIn(rider.page, riderKey);
   await rider.page.locator(".slide-knob").waitFor();
   await slide(rider.page);
+  await dutyPhoto(rider.page, "web/public/food/idli.webp");
   await rider.page.getByText("Looking for orders").waitFor();
   for (let i = 0; i < 2; i++) await kitchen.page.getByRole("button", { name: "Five minutes less" }).click(); // soon, so a rider is looked for at once
-  await kitchen.page.locator(".accept").click();
+  await kitchen.page.getByRole("button", { name: "Accept order" }).click();
   await customer.page.locator(".status").getByText("Your food is being cooked").waitFor();
 
   // The rider takes it, shows up, and needs the code from the kitchen's ticket.
-  await rider.page.locator(".ask-acts .btn-main").click({ timeout: 60000 });
+  await rider.page.locator(".ask-acts .btn").last().click({ timeout: 60000 });
   await rider.page.locator(".trip").waitFor();
   await rider.shot("trip");
   await arrive(rider.page);
   await kitchen.page.getByRole("button", { name: "Food is packed" }).click();
-  await kitchen.page.locator(".segmented button", { hasText: "Packed" }).click();
+  await kitchen.page.locator(".lanes button", { hasText: "Packed" }).click();
   const pickup = (await kitchen.page.locator(".ticket-code strong").innerText()).replace(/\D/g, "");
   await kitchen.shot("packed");
   await rider.page.locator(".trip-info.go").waitFor();
@@ -151,6 +156,23 @@ test("a real kitchen, a real rider and a first order on the live server", async 
   await owner.page.goto(`${site.base}/admin/money`);
   await owner.page.locator(".pay-row", { hasText: "Ma Tara Kitchen" }).waitFor();
   await owner.shot("payout");
+  // One message from the owner reaches every kitchen, and the panel knows who did what.
+  await owner.page.goto(`${site.base}/admin/grow?tab=messages`);
+  await owner.page.getByRole("radio", { name: "Restaurants" }).click();
+  await owner.page.getByLabel("Title").fill("Payouts on Monday");
+  await owner.page.getByLabel("Message", { exact: true }).fill("Add your UPI ID before then.");
+  await owner.page.getByRole("button", { name: "Send", exact: true }).click();
+  await owner.page.getByRole("button", { name: "Send now" }).click();
+  await owner.page.locator(".sheet-wrap").waitFor({ state: "detached" });
+  await kitchen.page.goto(`${site.base}/restaurant`);
+  await kitchen.page.locator(".news", { hasText: "Payouts on Monday" }).waitFor();
+  await kitchen.shot("news");
+  await owner.page.goto(`${site.base}/admin/activity`);
+  await owner.page
+    .getByText(/rider added/i)
+    .first()
+    .waitFor();
+  await owner.shot("activity");
   await owner.page.goto(`${site.base}/admin/reviews`);
   await owner.page.locator(".review", { hasText: "Ma Tara Kitchen" }).waitFor();
   for (const who of [owner, kitchen, customer, rider]) await who.close();
