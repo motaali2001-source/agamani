@@ -881,7 +881,8 @@ button.kv small {
   border-radius: 26px;
   background: var(--paper);
 }
-.admin-sign .wordmark {
+.admin-sign .brand,
+.rail > p {
   color: var(--flame);
 }
 .admin-sign h1 {
@@ -927,6 +928,9 @@ button.kv small {
   }
   .admin-top h1 {
     font-size: 31px;
+  }
+  .admin-top > .logo {
+    display: none; /* the menu beside it has the whole name */
   }
   .find-btn {
     display: none;

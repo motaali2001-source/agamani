@@ -214,6 +214,7 @@ export async function payWith(p) {
       amount: p.amount,
       currency: "INR",
       name: p.name,
+      image: `${location.origin}/icons/pot-192.png`,
       prefill: p.prefill,
       theme: { color: "#c8102e" },
       retry: { enabled: true },

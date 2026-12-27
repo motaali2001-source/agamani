@@ -28,11 +28,15 @@
 .board-name {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
+}
+.board-name > div {
+  flex: 1;
+  min-width: 0;
 }
 .board-name h1 {
   font-size: 25px;
+  line-height: 1.1;
 }
 .board-name p {
   font-size: 16px;

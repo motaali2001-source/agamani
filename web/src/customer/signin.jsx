@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../shared/api.js";
 import { useAction, useNow } from "../shared/hooks.js";
-import { Button, CodeInput, Field, Sheet, Wordmark } from "../shared/ui.jsx";
+import { Button, CodeInput, Field, Sheet, Brand } from "../shared/ui.jsx";
 import { useStore } from "./store.jsx";
 import "./signin.css";
 // Sign in with a one-time code, or with just an email while codes are switched off. New people add their name
@@ -64,7 +64,7 @@ export function SignInSheet() {
   return (
     <Sheet open={open} onClose={() => endSignIn(false)} className="sign">
       <div className="sign-top">
-        <Wordmark height={32} />
+        <Brand height={42} />
         <h2>
           {step === "to"
             ? "Welcome to Agamani"

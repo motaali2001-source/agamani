@@ -82,7 +82,7 @@ web/src      The four apps, what they share, and the in-browser demo
              Each app has one file per screen; store.jsx in each holds what the screens share.
              shared/base.css is the look of all four, shared/partner.css of the three working apps
 tests        Unit tests, and browser tests that act like real people
-tools        Makes the icons and the font, and prepares the photos
+tools        Draws the logo and icons, makes the font, and prepares the photos
 ```
 
 ### How an order moves
@@ -103,7 +103,7 @@ tools        Makes the icons and the font, and prepares the photos
 - **Maps** use OpenStreetMap services that are free for light use: Photon suggests addresses as people type, Nominatim names the spot under a dropped pin (its rules allow one request a second and no search-as-you-type), and OpenStreetMap's own tiles stand in on phones that can't draw the street map. For busy days, set `PLACE_SEARCH_URL` to your own Photon, `GEOCODER_URL` to a paid search service, and change the routing address in `web/src/shared/map.jsx`.
 - **Size.** Menus are held in memory for a few seconds at a time, which suits a town with a few hundred restaurants.
 - **`npm audit`** warns about MapLibre 4, which draws the streets. The hole is in the credit line MapLibre can show; here that part is switched off (`attributionControl: false` in `gl-layer.js`) and the site only runs its own scripts, so it can't be reached. Moving to a newer MapLibre means testing the maps on real phones again.
-- **The name and icons** are drawn from `web/src/shared/mark.js`. After changing it, run `node tools/icons.mjs` and raise `KEPT` in `web/public/sw.js`, so phones fetch the new ones.
+- **The logo** is a cooking pot on wheels, and the name in Baloo Da 2 ExtraBold letters. Both live as shapes in `web/src/shared/mark.js`, written by `tools/mark.py`. `node tools/icons.mjs` turns them into the app icons, the picture for shared links and the name for emails. Phones keep icons for a week, so give changed icons new file names, and raise `KEPT` in `web/public/sw.js`.
 - **The typeface** is Anek Latin, cut down to one 34 KB file by `tools/font.py` from the npm package `@fontsource-variable/anek-latin`. Its licence sits next to it.
 - **Photos** are kept in the database until Vercel Blob is connected. Connect it once there are more than a few dozen.
 

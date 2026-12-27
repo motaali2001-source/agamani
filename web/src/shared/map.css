@@ -44,7 +44,7 @@
   transform: translate(-50%, -20px); /* the circle's centre is the place */
   white-space: nowrap;
 }
-.pin.rider {
+.pin:is(.rider, .pot) {
   transform: translate(-50%, -23px);
 }
 .pin i {
@@ -58,7 +58,7 @@
   border: 3px solid #fff;
   box-shadow: 0 3px 10px rgb(20 22 32 / 0.35);
 }
-.pin.rider i {
+.pin:is(.rider, .pot) i {
   background: var(--flame);
   width: 46px;
   height: 46px;

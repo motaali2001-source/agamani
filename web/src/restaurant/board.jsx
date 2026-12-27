@@ -22,7 +22,7 @@ import { useAction, useNow } from "../shared/hooks.js";
 import { useRouter } from "../shared/router.jsx";
 import { soundReady, wakeSound } from "../shared/device.js";
 import { News } from "../shared/news.jsx";
-import { Empty, Lanes, Strip, Tile, cx, useSay } from "../shared/ui.jsx";
+import { Empty, Lanes, Logo, Strip, Tile, cx, useSay } from "../shared/ui.jsx";
 import { useShop } from "./store.jsx";
 import { Incoming, Ticket } from "./ticket.jsx";
 import { Past } from "./past.jsx";
@@ -237,6 +237,7 @@ function Head() {
   return (
     <header className="board-head">
       <div className="board-name">
+        <Logo size={48} tone="ink" />
         <div>
           <h1>{shop.name}</h1>
           <p className={cx(open ? "good" : "down")}>{line}</p>

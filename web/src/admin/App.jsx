@@ -22,6 +22,7 @@ import { api, isDemo } from "../shared/api.js";
 import { useAction } from "../shared/hooks.js";
 import { Router, match, useRouter } from "../shared/router.jsx";
 import {
+  Brand,
   Button,
   Empty,
   Failed,
@@ -34,7 +35,6 @@ import {
   Segmented,
   Sheet,
   Tag,
-  Wordmark,
   cx
 } from "../shared/ui.jsx";
 import { AdminStore, useAdmin } from "./store.jsx";
@@ -126,7 +126,7 @@ function SignIn() {
           enter.run();
         }}
       >
-        <Wordmark height={30} />
+        <Brand height={42} />
         <h1>Run Agamani</h1>
         <Segmented
           label="Who is signing in"
@@ -243,8 +243,7 @@ function Screens() {
       )}
       <nav className="rail" aria-label="Sections">
         <p>
-          <Logo size={34} />
-          Agamani
+          <Brand height={38} />
         </p>
         <button type="button" className="find-key" onClick={() => setFind(true)}>
           <Search size={19} aria-hidden />
@@ -260,7 +259,11 @@ function Screens() {
       </nav>
       <main>
         <header className="admin-top">
-          {one && <IconButton icon={ChevronLeft} label="Back" size={27} onClick={() => back(one.list)} />}
+          {one ? (
+            <IconButton icon={ChevronLeft} label="Back" size={27} onClick={() => back(one.list)} />
+          ) : (
+            <Logo size={38} />
+          )}
           <h1>{one ? at?.[1].replace(/s$/, "") : at?.[1] || "Not here"}</h1>
           {boot.settings.preview && <Tag tone="wait">Preview</Tag>}
           <IconButton

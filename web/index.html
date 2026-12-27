@@ -17,10 +17,10 @@
       property="og:description"
       content="Food from restaurants near you, with live tracking to your door."
     />
-    <meta property="og:image" content="https://agamani.in/og.jpg" />
+    <meta property="og:image" content="https://agamani.in/share.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
-    <link rel="apple-touch-icon" href="/icons/apple.png" />
+    <link rel="icon" href="/icons/pot.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/pot-apple.png" />
     <link rel="manifest" href="/customer.webmanifest" />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/anek.woff2" crossorigin />
     <style>
@@ -45,9 +45,42 @@
           visibility: hidden;
         }
       }
+      #splash span {
+        display: grid;
+        justify-items: center;
+        gap: 14px;
+        animation: arrive 0.75s cubic-bezier(0.22, 1.15, 0.36, 1) both;
+      }
       #splash svg {
-        width: 196px;
-        fill: #fff;
+        overflow: visible;
+      }
+      #splash .pot-body {
+        animation: bob 0.32s ease-in-out infinite alternate;
+      }
+      #splash .pot-wheel {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: roll 0.8s linear infinite;
+      }
+      @keyframes arrive {
+        from {
+          transform: translateX(-72vw);
+        }
+      }
+      @keyframes bob {
+        to {
+          transform: translateY(-2.6px);
+        }
+      }
+      @keyframes roll {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash * {
+          animation: none !important;
+        }
       }
     </style>
   </head>
@@ -61,7 +94,10 @@
       <!--end-->
     </div>
     <div id="splash" aria-hidden="true">
-      <svg viewBox="%WORD_BOX%"><path d="%WORD_PATH%" /></svg>
+      <span>
+        <svg viewBox="%POT_BOX%" height="132">%POT%</svg>
+        <svg viewBox="%NAME_BOX%" width="214"><path fill="#fff" d="%NAME%" /></svg>
+      </span>
     </div>
     <noscript>
       <style>

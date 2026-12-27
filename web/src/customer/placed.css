@@ -53,6 +53,28 @@
   max-width: 34ch;
   font-size: 18px;
 }
+/* and off it goes, along the bottom of the screen */
+.placed-pot {
+  position: absolute;
+  left: 0;
+  bottom: calc(30px + var(--safe-b));
+  animation: off-it-goes 2.1s 0.35s cubic-bezier(0.45, 0.05, 0.6, 1) both;
+}
+.just-placed::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 calc(26px + var(--safe-b));
+  height: 4px;
+  background: rgb(255 255 255 / 0.3);
+}
+@keyframes off-it-goes {
+  from {
+    transform: translateX(-130px);
+  }
+  to {
+    transform: translateX(calc(100vw + 30px));
+  }
+}
 /* a circle that opens from where the order button was */
 @keyframes placed-in {
   from {

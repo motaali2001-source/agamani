@@ -20,6 +20,7 @@ import { useAction, useLoad, usePoll } from "../shared/hooks.js";
 import { payWith, pushState, share, turnOnPush } from "../shared/device.js";
 import { Link, useRouter } from "../shared/router.jsx";
 import {
+  Brand,
   Button,
   Diet,
   Failed,
@@ -119,6 +120,12 @@ export function OrderPage({ id }) {
   return (
     <main className={cx("page order", live && "live")}>
       {at.new && o.status !== "cancelled" && <Placed o={o} />}
+      <div className="bill-head">
+        <Brand height={44} />
+        <h1>
+          Order {o.code} from {o.rest.name}
+        </h1>
+      </div>
       {live ? (
         <>
           <LiveHead o={o} now={data.now} onBack={() => back("/orders")} onShare={pass} />

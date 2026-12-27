@@ -1,4 +1,4 @@
-/* The home screen: a red top with the address and search, then food to pick by, then restaurants. */
+/* The home screen: a red top with the name, the address and search, then food to pick by, then restaurants. */
 .home {
   --row: calc(68px + var(--safe-t)); /* the search row, which stays when the rest scrolls away */
 }
@@ -9,27 +9,37 @@
 }
 .top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  padding: calc(14px + var(--safe-t)) max(var(--gutter), calc(50vw - var(--wide) / 2 + var(--gutter))) 0;
+  gap: 4px 10px;
+  padding: calc(12px + var(--safe-t)) max(var(--gutter), calc(50vw - var(--wide) / 2 + var(--gutter))) 0;
+}
+.top .brand {
+  height: clamp(31px, 10vw, 40px);
+  margin-right: auto;
 }
 .where {
-  flex: 1;
-  display: grid;
-  justify-items: start;
-  min-width: 0;
-  text-align: left;
-}
-.where b {
   display: flex;
   align-items: center;
-  gap: 2px;
-  font-size: 22px;
+  gap: 6px;
+  flex: 1 0 100%;
+  min-width: 0;
+  min-height: 40px;
+  text-align: left;
+}
+.where svg {
+  flex: none;
+}
+.where b {
+  overflow: hidden;
+  font-size: 18px;
   font-weight: 800;
-  line-height: 1.15;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .where small {
-  max-width: 100%;
+  flex: 1 1 0;
+  min-width: 84px;
   color: #ffe1e5;
   font-size: 15px;
   white-space: nowrap;
@@ -412,7 +422,7 @@
   background: var(--mist);
   color: var(--ink-2);
 }
-.foot .wordmark {
+.foot .brand {
   color: var(--flame);
 }
 .foot nav {
@@ -430,7 +440,18 @@
     --row: calc(80px + var(--safe-t));
   }
   .top {
-    padding-top: 20px;
+    padding-top: 18px;
+  }
+  .top .brand {
+    height: 48px;
+    margin-right: 26px;
+  }
+  .where {
+    flex: 1 1 0;
+    order: -1;
+  }
+  .top .brand {
+    order: -2;
   }
   .top-seek {
     gap: 22px;

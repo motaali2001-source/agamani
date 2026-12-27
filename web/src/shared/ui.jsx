@@ -33,24 +33,42 @@ import { api } from "./api.js";
 import { endSplash } from "./device.js";
 import { buzz } from "./hooks.js";
 import { useBackCloses } from "./layers.js";
-import { LETTER, WORD } from "./mark.js";
+import { BRAND, NAME, POT } from "./mark.js";
 
 const cx = (...list) => list.filter(Boolean).join(" ");
 export { cx };
 
-/* ---------- brand mark, spinner and order progress ---------- */
-/** The app's tile: a white letter on red. "tone" turns it dark, green or plain for the partner apps. */
+/* ---------- the brand, spinner and order progress ---------- */
+const PotShape = ({ go }) => (
+  <>
+    <path className="pot-lines" d={POT.lines} />
+    <path className="pot-body" d={POT.body} />
+    {POT.wheels.map(at => (
+      <g key={at[0]} transform={`translate(${at.join(" ")})`}>
+        <path className="pot-wheel" d={go ? POT.tyre : POT.wheel} />
+      </g>
+    ))}
+  </>
+);
+/** The pot on wheels, in the colour of the text around it. "go" makes it roll. */
+export const Pot = ({ size = 44, go = false }) => (
+  <svg className={cx("pot", go && "go")} viewBox={POT.box} height={size} aria-hidden>
+    <PotShape go={go} />
+  </svg>
+);
+/** The pot on a tile, like the app's icon. "tone" turns the tile dark, green or plain for the partner apps. */
 export const Logo = ({ size = 44, tone = "" }) => (
-  <span className={cx("logo", tone)} style={{ "--size": `${size}px` }} aria-hidden>
-    <svg viewBox={LETTER.box}>
-      <path d={LETTER.path} />
-    </svg>
+  <span className={cx("logo", tone)} style={{ "--size": `${size}px` }}>
+    <Pot />
   </span>
 );
-/** The whole name, for headers and footers. */
-export const Wordmark = ({ height = 26 }) => (
-  <svg className="wordmark" viewBox={WORD.box} height={height} role="img" aria-label="Agamani">
-    <path d={WORD.path} />
+/** The pot and the name, for headers and sign-in. */
+export const Brand = ({ height = 34 }) => (
+  <svg className="brand" viewBox={BRAND.box} height={height} role="img" aria-label="Agamani">
+    <g transform={BRAND.pot}>
+      <PotShape />
+    </g>
+    <path transform={BRAND.name} d={NAME.path} />
   </svg>
 );
 export const Spinner = ({ size = 22 }) => (
@@ -74,7 +92,7 @@ export function Progress({ step, big = false }) {
 }
 export const Loader = ({ text = "" }) => (
   <div className="loader" role="status">
-    <Spinner size={38} />
+    <Pot size={70} go />
     <span className={text ? "" : "hush"}>{text || "Loading"}</span>
   </div>
 );

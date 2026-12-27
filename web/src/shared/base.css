@@ -18,6 +18,7 @@
   --ink: #1b1b1f;
   --ink-2: #55565e;
   --ink-3: #74757f;
+  --marigold: #ff9a24; /* the wheels of the pot, and nothing people have to read */
   --leaf: #14713a;
   --leaf-pale: #e4f3ea;
   --sky: #1f4fd8;
@@ -135,9 +136,52 @@ small {
   color: var(--ink-2);
 }
 
-/* the brand mark, the spinner, and how far an order is */
-.logo {
+/* the brand (a pot on wheels), the spinner, and how far an order is */
+.pot,
+.brand {
   display: block;
+  flex: none;
+  width: auto;
+  fill: currentColor;
+}
+.pot-wheel {
+  fill: var(--marigold);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pot.go {
+  overflow: visible;
+}
+.pot.go .pot-body {
+  animation: pot-bob 0.32s ease-in-out infinite alternate;
+}
+.pot.go .pot-wheel {
+  animation: turn 0.8s linear infinite;
+}
+.pot.go .pot-lines {
+  animation: pot-rush 0.7s ease-in-out infinite;
+}
+@keyframes pot-bob {
+  to {
+    transform: translateY(-2.6px);
+  }
+}
+@keyframes pot-rush {
+  0% {
+    opacity: 0;
+    transform: translateX(7px);
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-5px);
+  }
+}
+.logo {
+  display: grid;
+  place-items: center;
   flex: none;
   width: var(--size);
   height: var(--size);
@@ -145,10 +189,8 @@ small {
   background: var(--flame);
   color: #fff;
 }
-.logo svg,
-.wordmark {
-  display: block;
-  fill: currentColor;
+.logo .pot {
+  height: 68%;
 }
 .logo.ink {
   background: var(--ink);
@@ -173,9 +215,6 @@ small {
   border-radius: 50%;
   opacity: 0.9;
   animation: turn 0.7s linear infinite;
-}
-.loader .spinner {
-  color: var(--flame);
 }
 @keyframes turn {
   to {
@@ -742,6 +781,7 @@ small {
   transition: opacity 0.24s;
 }
 .sheet-top {
+  grid-row: 1;
   padding: 22px 64px 12px 20px;
   touch-action: none;
   min-height: 34px;
@@ -768,12 +808,15 @@ small {
   background: var(--mist);
   z-index: 2;
 }
+/* The body scrolls and the foot stays in view, also when the heading floats over a picture and takes no row. */
 .sheet-body {
+  grid-row: 2;
   padding: 4px 20px 24px;
   overflow: auto;
   overscroll-behavior: contain;
 }
 .sheet-foot {
+  grid-row: 3;
   padding: 12px 20px calc(12px + var(--safe-b));
   border-top: 1px solid var(--line);
   background: var(--paper);

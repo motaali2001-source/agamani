@@ -3,6 +3,7 @@ import { LocateFixed, Minus, Plus } from "lucide-react";
 import { km } from "../../../lib/core/util.js";
 import { calm } from "./hooks.js";
 import { glLayer } from "./gl-layer.js";
+import { POT, potShape } from "./mark.js";
 // The map in every app. Leaflet draws it, with the pins and the road on top, the same way on any phone. The streets are
 // OpenFreeMap's free "liberty" style, drawn by MapLibre GL inside Leaflet: the setup Panskura Bazaar uses. Phones that
 // can't draw them, or streets that don't arrive in time, get OpenStreetMap's own map pictures in the same map instead.
@@ -63,11 +64,14 @@ const ICON = {
   rider:
     '<circle cx="5.5" cy="17.5" r="2.7"/><circle cx="18.5" cy="17.5" r="2.7"/><path d="M8.2 17.5h7.6c0-3.4 1-5.5 2.7-5.5L16.700 6H14M4 12h6l1.500 3.500M4 9.500h5"/>'
 };
-/** Text goes in as text, never as HTML, so a name with code in it can't run. */
+/** "pot" is the customer's own food on its way. Text goes in as text, never as HTML, so a name with code in it can't run. */
 function pin({ kind, label }) {
   const el = document.createElement("div");
   el.className = `pin ${kind}`;
-  el.innerHTML = `<i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[kind] || ICON.home}</svg></i>`;
+  el.innerHTML =
+    kind === "pot"
+      ? `<i><svg class="pot" viewBox="${POT.box}" height="29" aria-hidden="true">${potShape()}</svg></i>`
+      : `<i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[kind] || ICON.home}</svg></i>`;
   const b = document.createElement("b");
   b.textContent = label || "";
   b.hidden = !label;
@@ -271,7 +275,7 @@ export function LiveMap({
             icon: m.L.divIcon({ className: "pin-spot", html: el, iconSize: [0, 0] }),
             keyboard: false,
             interactive: !!onTap,
-            zIndexOffset: x.kind === "rider" ? 600 : x.kind === "home" ? 300 : 0
+            zIndexOffset: x.kind === "rider" || x.kind === "pot" ? 600 : x.kind === "home" ? 300 : 0
           }).addTo(m);
         if (onTap) marker.on("click", () => tap.current?.(x.id));
         drawn.current.set(x.id, {

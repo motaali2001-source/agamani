@@ -1,4 +1,5 @@
 import { DAY, clock, day, inr } from "../../../lib/core/util.js";
+import { BRAND, brandShape } from "../shared/mark.js";
 // Printing: kitchen tickets for a small thermal printer, and the day's report. Built from text nodes, so a note can never run as code.
 
 /** What this phone does with tickets. width is the roll in millimetres. */
@@ -16,6 +17,9 @@ function sheet(width, big, fill) {
   const page = () => {
     const box = d.createElement("section");
     d.body.append(box);
+    const mark = d.createElement("div"); // whose order it is, for kitchens that cook for more than one service
+    mark.innerHTML = `<svg viewBox="${BRAND.box}" height="${narrow ? 22 : 27}">${brandShape({ fill: "#000", wheel: "#000" })}</svg>`;
+    box.append(mark);
     return {
       add(text, look = "", tag = "p") {
         const e = d.createElement(tag);

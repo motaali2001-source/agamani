@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Bell, ChevronDown, Megaphone, Mic, MoonStar, Search, User } from "lucide-react";
+import { Bell, ChevronDown, MapPin, Megaphone, Mic, MoonStar, Search, User } from "lucide-react";
 import { useLoad, useStored } from "../shared/hooks.js";
 import { useBackCloses } from "../shared/layers.js";
 import { Link, useRouter } from "../shared/router.jsx";
-import { Bones, Button, Empty, Failed, IconButton, Strip, cx } from "../shared/ui.jsx";
+import { Bones, Brand, Button, Empty, Failed, IconButton, Strip, cx } from "../shared/ui.jsx";
 import { Places } from "./cards.jsx";
 import { Filters, NO_FILTERS, filterAsk, filtersOn } from "./filters.jsx";
 import { Foot } from "./foot.jsx";
@@ -146,13 +146,7 @@ function Top() {
   return (
     <>
       <header className="top">
-        <button type="button" className="where" onClick={openPlaces}>
-          <b>
-            {spot.label}
-            <ChevronDown size={22} strokeWidth={2.6} aria-hidden />
-          </b>
-          <small>{spot.area || "Choose where to deliver"}</small>
-        </button>
+        <Brand height={38} />
         {news && (
           <Link
             to="/updates"
@@ -165,6 +159,12 @@ function Top() {
         <Link to="/account" className="my-account" aria-label="Your account">
           {user?.name ? user.name[0].toUpperCase() : <User size={22} aria-hidden />}
         </Link>
+        <button type="button" className="where" onClick={openPlaces}>
+          <MapPin size={19} strokeWidth={2.5} aria-hidden />
+          <b>{spot.label}</b>
+          <ChevronDown size={20} strokeWidth={2.8} aria-hidden />
+          <small>{spot.area || "Choose where to deliver"}</small>
+        </button>
       </header>
       <div className="top-seek">
         <div className="seek">
