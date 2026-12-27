@@ -742,6 +742,7 @@ small {
   transition: opacity 0.24s;
 }
 .sheet-top {
+  grid-row: 1;
   padding: 22px 64px 12px 20px;
   touch-action: none;
   min-height: 34px;
@@ -768,12 +769,15 @@ small {
   background: var(--mist);
   z-index: 2;
 }
+/* The body scrolls and the foot stays in view, also when the heading floats over a picture and takes no row. */
 .sheet-body {
+  grid-row: 2;
   padding: 4px 20px 24px;
   overflow: auto;
   overscroll-behavior: contain;
 }
 .sheet-foot {
+  grid-row: 3;
   padding: 12px 20px calc(12px + var(--safe-b));
   border-top: 1px solid var(--line);
   background: var(--paper);

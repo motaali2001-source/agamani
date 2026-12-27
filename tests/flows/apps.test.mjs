@@ -134,6 +134,30 @@ test("prices stay hidden while guests choose, and show in the cart", async () =>
   await close();
 });
 
+test("every dish can be added, also on a small phone and with many choices", async () => {
+  const { page, close } = await open("/r/handi-mahal", { size: { width: 360, height: 640 } }),
+    out = [];
+  await page.locator(".dish").first().waitFor();
+  for (let i = 0; i < (await page.locator(".dish .add-btn:not([disabled])").count()); i++) {
+    await page.locator(".dish .add-btn:not([disabled])").nth(i).click();
+    const add = page.locator(".item-foot .btn");
+    if (
+      !(await add.waitFor({ timeout: 1200 }).then(
+        () => true,
+        () => false
+      ))
+    )
+      continue; // a plain dish goes straight in
+    await page.waitForTimeout(450); // the panel has slid up
+    const { y, height } = await add.boundingBox();
+    if (y + height > 640) out.push(await page.locator(".item-sheet h2").first().innerText());
+    await page.keyboard.press("Escape");
+    await closed(page);
+  }
+  assert.deepEqual(out, [], "the Add button is off the screen");
+  await close();
+});
+
 test("a dish with choices can be repeated, and a menu says what is made when", async () => {
   const { page, shot, close } = await open("/r/handi-mahal"),
     dish = page.locator(".dish", { hasText: "Mutton Biryani" }).first();
